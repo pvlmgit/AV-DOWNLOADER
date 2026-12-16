@@ -518,20 +518,22 @@ fun PvlmDownloadPage(
             }
         }
 
-        when (val ss = sheetState) {
-            is DownloadDialogViewModel.SheetState.Loading -> {
-                PvlmLoadingDialog(
-                    message = "Loading formats…",
-                    onCancel = { dialogViewModel.postAction(Action.Cancel) },
-                )
-            }
-            is DownloadDialogViewModel.SheetState.Error -> {
-                LaunchedEffect(ss) {
-                    context.makeToast(ss.throwable.message ?: "Failed to fetch formats")
-                    dialogViewModel.postAction(Action.Reset)
+        if (selectionState is DownloadDialogViewModel.SelectionState.Idle) {
+            when (val ss = sheetState) {
+                is DownloadDialogViewModel.SheetState.Loading -> {
+                    PvlmLoadingDialog(
+                        message = "Loading formats…",
+                        onCancel = { dialogViewModel.postAction(Action.Cancel) },
+                    )
                 }
+                is DownloadDialogViewModel.SheetState.Error -> {
+                    LaunchedEffect(ss) {
+                        context.makeToast(ss.throwable.message ?: "Failed to fetch formats")
+                        dialogViewModel.postAction(Action.Reset)
+                    }
+                }
+                else -> Unit
             }
-            else -> Unit
         }
 
         when (val sel = selectionState) {

@@ -166,7 +166,10 @@ class QuickDownloadActivity : ComponentActivity() {
                             audioQuality = audioQual,
                         )
 
-                    if (sheetStateFlowVal is DownloadDialogViewModel.SheetState.Loading) {
+                    if (
+                        sheetStateFlowVal is DownloadDialogViewModel.SheetState.Loading &&
+                            selectionState is SelectionState.Idle
+                    ) {
                         PvlmLoadingDialog(
                             message = "Loading formats…",
                             onCancel = {
