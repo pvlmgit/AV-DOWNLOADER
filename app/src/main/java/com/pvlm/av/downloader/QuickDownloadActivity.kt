@@ -91,6 +91,7 @@ import com.pvlm.av.downloader.util.RES_1080P
 import com.pvlm.av.downloader.util.RES_480P
 import com.pvlm.av.downloader.util.RES_720P
 import com.pvlm.av.downloader.util.RES_HIGHEST
+import com.pvlm.av.downloader.util.makeToast
 import com.pvlm.av.downloader.util.matchUrlFromSharedText
 import com.pvlm.av.downloader.util.setLanguage
 import kotlinx.coroutines.runBlocking
@@ -166,19 +167,6 @@ class QuickDownloadActivity : ComponentActivity() {
                             audioQuality = audioQual,
                         )
 
-                    if (
-                        sheetStateFlowVal is DownloadDialogViewModel.SheetState.Loading &&
-                            selectionState is SelectionState.Idle
-                    ) {
-                        PvlmLoadingDialog(
-                            message = "Loading formats…",
-                            onCancel = {
-                                viewModel.postAction(Action.Cancel)
-                                finish()
-                            },
-                        )
-                    }
-
                     when (val sel = selectionState) {
                         is SelectionState.FormatSelection -> {
                             PvlmFormatPage(
@@ -206,45 +194,66 @@ class QuickDownloadActivity : ComponentActivity() {
                             }
                         }
                         SelectionState.Idle -> {
-                            ModalBottomSheet(
-                                onDismissRequest = { finish() },
-                                sheetState = sheetState,
-                                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                dragHandle = null,
-                            ) {
-                                QuickDownloadOneUiSheet(
-                                    url = sharedUrlCached,
-                                    isAudio = isAudio,
-                                    videoRes = videoRes,
-                                    audioQual = audioQual,
-                                    onModeChange = { isAudio = it },
-                                    onVideoResChange = { videoRes = it },
-                                    onAudioQualChange = { audioQual = it },
-                                    onFormats = {
-                                        viewModel.postAction(
-                                            Action.FetchFormats(
-                                                url = sharedUrlCached,
-                                                audioOnly = isAudio,
-                                                preferences = buildPrefs(),
-                                            )
+                            when (val ss = sheetStateFlowVal) {
+                                is DownloadDialogViewModel.SheetState.Loading -> {
+                                    PvlmLoadingDialog(
+                                        message = "Loading formats…",
+                                        onCancel = {
+                                            viewModel.postAction(Action.Cancel)
+                                            viewModel.postAction(Action.Reset)
+                                        },
+                                    )
+                                }
+                                is DownloadDialogViewModel.SheetState.Error -> {
+                                    androidx.compose.runtime.LaunchedEffect(ss) {
+                                        this@QuickDownloadActivity.makeToast(
+                                            ss.throwable.message ?: "Failed to load formats"
                                         )
-                                    },
-                                    onDownload = {
-                                        showDownloadPopupNotification(
-                                            this@QuickDownloadActivity,
-                                            isAudio,
+                                        viewModel.postAction(Action.Reset)
+                                    }
+                                }
+                                else -> {
+                                    ModalBottomSheet(
+                                        onDismissRequest = { finish() },
+                                        sheetState = sheetState,
+                                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                                        containerColor = MaterialTheme.colorScheme.surface,
+                                        dragHandle = null,
+                                    ) {
+                                        QuickDownloadOneUiSheet(
+                                            url = sharedUrlCached,
+                                            isAudio = isAudio,
+                                            videoRes = videoRes,
+                                            audioQual = audioQual,
+                                            onModeChange = { isAudio = it },
+                                            onVideoResChange = { videoRes = it },
+                                            onAudioQualChange = { audioQual = it },
+                                            onFormats = {
+                                                viewModel.postAction(
+                                                    Action.FetchFormats(
+                                                        url = sharedUrlCached,
+                                                        audioOnly = isAudio,
+                                                        preferences = buildPrefs(),
+                                                    )
+                                                )
+                                            },
+                                            onDownload = {
+                                                showDownloadPopupNotification(
+                                                    this@QuickDownloadActivity,
+                                                    isAudio,
+                                                )
+                                                viewModel.postAction(
+                                                    Action.DownloadWithPreset(
+                                                        urlList = listOf(sharedUrlCached),
+                                                        preferences = buildPrefs(),
+                                                    )
+                                                )
+                                                finish()
+                                            },
+                                            onClose = { finish() },
                                         )
-                                        viewModel.postAction(
-                                            Action.DownloadWithPreset(
-                                                urlList = listOf(sharedUrlCached),
-                                                preferences = buildPrefs(),
-                                            )
-                                        )
-                                        finish()
-                                    },
-                                    onClose = { finish() },
-                                )
+                                    }
+                                }
                             }
                         }
                     }

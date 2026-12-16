@@ -15,6 +15,7 @@ import com.pvlm.av.downloader.ui.component.AdManager
 import com.pvlm.av.downloader.ui.page.AppEntry
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.theme.SealTheme
+import com.pvlm.av.downloader.util.DownloadUtil
 import com.pvlm.av.downloader.util.PreferenceUtil
 import com.pvlm.av.downloader.util.matchUrlFromSharedText
 import com.pvlm.av.downloader.util.setLanguage
@@ -36,6 +37,16 @@ class MainActivity : AppCompatActivity() {
 
         context = this.baseContext
         AdManager.init(this)
+
+        intent.getSharedURL()?.let { url ->
+            dialogViewModel.postAction(
+                DownloadDialogViewModel.Action.FetchFormats(
+                    url = url,
+                    audioOnly = false,
+                    preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                )
+            )
+        }
         setContent {
             KoinContext {
                 val windowSizeClass = calculateWindowSizeClass(this)
@@ -55,7 +66,13 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         val url = intent.getSharedURL()
         if (url != null) {
-            dialogViewModel.postAction(DownloadDialogViewModel.Action.ShowSheet(listOf(url)))
+            dialogViewModel.postAction(
+                DownloadDialogViewModel.Action.FetchFormats(
+                    url = url,
+                    audioOnly = false,
+                    preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
+                )
+            )
         }
     }
 
