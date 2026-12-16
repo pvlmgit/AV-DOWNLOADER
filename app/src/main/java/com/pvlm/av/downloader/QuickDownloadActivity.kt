@@ -8,57 +8,100 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pvlm.av.downloader.ui.common.LocalDarkTheme
 import com.pvlm.av.downloader.ui.common.SettingsProvider
-import com.pvlm.av.downloader.ui.page.downloadv2.configure.Config
-import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialog
+import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.FormatPage
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.PlaylistSelectionPage
+import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
 import com.pvlm.av.downloader.ui.theme.SealTheme
+import com.pvlm.av.downloader.util.CONVERT_MP3
 import com.pvlm.av.downloader.util.DownloadUtil
+import com.pvlm.av.downloader.util.FORMAT_COMPATIBILITY
+import com.pvlm.av.downloader.util.HIGH
+import com.pvlm.av.downloader.util.LOW
+import com.pvlm.av.downloader.util.MEDIUM
 import com.pvlm.av.downloader.util.PreferenceUtil
+import com.pvlm.av.downloader.util.RES_1080P
+import com.pvlm.av.downloader.util.RES_480P
+import com.pvlm.av.downloader.util.RES_720P
+import com.pvlm.av.downloader.util.RES_HIGHEST
 import com.pvlm.av.downloader.util.matchUrlFromSharedText
 import com.pvlm.av.downloader.util.setLanguage
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.koin.androidx.viewmodel.ext.android.getViewModel
-
-private const val TAG = "QuickDownloadActivity"
 
 class QuickDownloadActivity : ComponentActivity() {
     private var sharedUrlCached: String = ""
 
     private fun Intent.getSharedURL(): String? {
-        val intent = this
-
-        return when (intent.action) {
-            Intent.ACTION_VIEW -> {
-                intent.dataString
-            }
-
+        return when (action) {
+            Intent.ACTION_VIEW -> dataString
             Intent.ACTION_SEND -> {
-                intent.getStringExtra(Intent.EXTRA_TEXT)?.let { sharedContent ->
-                    intent.removeExtra(Intent.EXTRA_TEXT)
+                getStringExtra(Intent.EXTRA_TEXT)?.let { sharedContent ->
+                    removeExtra(Intent.EXTRA_TEXT)
                     matchUrlFromSharedText(sharedContent)
                 }
             }
-
-            else -> {
-                null
-            }
+            else -> null
         }
     }
 
@@ -69,10 +112,10 @@ class QuickDownloadActivity : ComponentActivity() {
 
         if (sharedUrlCached.isEmpty()) {
             finish()
+            return
         }
 
         App.startService()
-
         enableEdgeToEdge()
 
         window.run {
@@ -84,6 +127,7 @@ class QuickDownloadActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
             } else {
+                @Suppress("DEPRECATION")
                 setType(WindowManager.LayoutParams.TYPE_SYSTEM_ALERT)
             }
         }
@@ -93,77 +137,342 @@ class QuickDownloadActivity : ComponentActivity() {
         }
 
         val viewModel: DownloadDialogViewModel = getViewModel()
-        viewModel.postAction(Action.ShowSheet(listOf(sharedUrlCached)))
 
         setContent {
             SettingsProvider(calculateWindowSizeClass(this).widthSizeClass) {
-                SealTheme(
-                    darkTheme = LocalDarkTheme.current.isDarkTheme(),
-                    isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
-                ) {
-                    var preferences by remember {
-                        mutableStateOf(DownloadUtil.DownloadPreferences.createFromPreferences())
-                    }
-
-                    val sheetValue = viewModel.sheetValueFlow.collectAsStateWithLifecycle().value
-
-                    val state = viewModel.sheetStateFlow.collectAsStateWithLifecycle().value
-
+                SealTheme(darkTheme = LocalDarkTheme.current.isDarkTheme()) {
+                    val selectionState by viewModel.selectionStateFlow.collectAsStateWithLifecycle()
                     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-                    val selectionState =
-                        viewModel.selectionStateFlow.collectAsStateWithLifecycle().value
+                    var isAudio by rememberSaveable { mutableStateOf(false) }
+                    var videoRes by rememberSaveable { mutableIntStateOf(RES_HIGHEST) }
+                    var audioQual by rememberSaveable { mutableIntStateOf(HIGH) }
 
-                    var showDialog by remember { mutableStateOf(false) }
-
-                    LaunchedEffect(sheetValue, selectionState) {
-                        if (sheetValue == DownloadDialogViewModel.SheetValue.Expanded) {
-                            showDialog = true
-                        } else if (sheetValue == DownloadDialogViewModel.SheetValue.Hidden) {
-                            launch { sheetState.hide() }
-                                .invokeOnCompletion {
-                                    showDialog = false
-                                    if (selectionState == SelectionState.Idle) {
-                                        this@QuickDownloadActivity.finish()
-                                    }
-                                }
-                        }
-                    }
-
-                    if (showDialog) {
-                        DownloadDialog(
-                            state = state,
-                            sheetState = sheetState,
-                            config = Config(),
-                            preferences = preferences,
-                            onPreferencesUpdate = { preferences = it },
-                            onActionPost = { viewModel.postAction(it) },
+                    fun buildPrefs() =
+                        DownloadUtil.DownloadPreferences.createFromPreferences().copy(
+                            extractAudio = isAudio,
+                            videoFormat = FORMAT_COMPATIBILITY,
+                            videoResolution = videoRes,
+                            convertAudio = isAudio,
+                            audioConvertFormat = CONVERT_MP3,
+                            audioQuality = audioQual,
                         )
-                    }
 
-                    when (selectionState) {
-                        is SelectionState.FormatSelection ->
-                            FormatPage(
-                                state = selectionState,
-                                onDismissRequest = {
-                                    viewModel.postAction(Action.Reset)
-                                    this.finish()
-                                },
-                            )
-
-                        SelectionState.Idle -> {}
+                    when (val sel = selectionState) {
+                        is SelectionState.FormatSelection -> {
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.background)
+                            ) {
+                                FormatPage(
+                                    state = sel,
+                                    onDismissRequest = {
+                                        viewModel.postAction(Action.Reset)
+                                        finish()
+                                    },
+                                )
+                            }
+                        }
                         is SelectionState.PlaylistSelection -> {
-                            PlaylistSelectionPage(
-                                state = selectionState,
-                                onDismissRequest = {
-                                    viewModel.postAction(Action.Reset)
-                                    this.finish()
-                                },
-                            )
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.background)
+                            ) {
+                                PlaylistSelectionPage(
+                                    state = sel,
+                                    onDismissRequest = {
+                                        viewModel.postAction(Action.Reset)
+                                        finish()
+                                    },
+                                )
+                            }
+                        }
+                        SelectionState.Idle -> {
+                            ModalBottomSheet(
+                                onDismissRequest = { finish() },
+                                sheetState = sheetState,
+                                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                dragHandle = null,
+                            ) {
+                                QuickDownloadOneUiSheet(
+                                    url = sharedUrlCached,
+                                    isAudio = isAudio,
+                                    videoRes = videoRes,
+                                    audioQual = audioQual,
+                                    onModeChange = { isAudio = it },
+                                    onVideoResChange = { videoRes = it },
+                                    onAudioQualChange = { audioQual = it },
+                                    onFormats = {
+                                        viewModel.postAction(
+                                            Action.FetchFormats(
+                                                url = sharedUrlCached,
+                                                audioOnly = isAudio,
+                                                preferences = buildPrefs(),
+                                            )
+                                        )
+                                    },
+                                    onDownload = {
+                                        viewModel.postAction(
+                                            Action.DownloadWithPreset(
+                                                urlList = listOf(sharedUrlCached),
+                                                preferences = buildPrefs(),
+                                            )
+                                        )
+                                        finish()
+                                    },
+                                    onClose = { finish() },
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun QuickDownloadOneUiSheet(
+    url: String,
+    isAudio: Boolean,
+    videoRes: Int,
+    audioQual: Int,
+    onModeChange: (Boolean) -> Unit,
+    onVideoResChange: (Int) -> Unit,
+    onAudioQualChange: (Int) -> Unit,
+    onFormats: () -> Unit,
+    onDownload: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val extras = LocalOneUIExtras.current
+
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        // Header: UPPERCASE "QUICK DOWNLOAD"
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(
+                    text = "PVLM AV DOWNLOADER",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "QUICK DOWNLOAD",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            IconButton(onClick = onClose) {
+                Icon(
+                    Icons.Outlined.Close,
+                    contentDescription = "Close",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // URL Pill
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = url,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+            )
+        }
+
+        // Video / Audio Cards
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            QuickModeCard(
+                title = "VIDEO",
+                subtitle = "MP4 · Quality",
+                icon = Icons.Outlined.VideoFile,
+                selected = !isAudio,
+                accentSoft = extras.accentSoft,
+                modifier = Modifier.weight(1f),
+                onClick = { onModeChange(false) },
+            )
+            QuickModeCard(
+                title = "AUDIO",
+                subtitle = "MP3 · Quality",
+                icon = Icons.Outlined.AudioFile,
+                selected = isAudio,
+                accentSoft = extras.accentSoft,
+                modifier = Modifier.weight(1f),
+                onClick = { onModeChange(true) },
+            )
+        }
+
+        // Quality Pills
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (!isAudio) {
+                listOf(
+                    RES_HIGHEST to "Best",
+                    RES_1080P to "1080p",
+                    RES_720P to "720p",
+                    RES_480P to "480p",
+                ).forEach { (res, label) ->
+                    QuickChip(
+                        label = label,
+                        selected = videoRes == res,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onVideoResChange(res) },
+                    )
+                }
+            } else {
+                listOf(HIGH to "High", MEDIUM to "Medium", LOW to "Low").forEach { (q, label) ->
+                    QuickChip(
+                        label = label,
+                        selected = audioQual == q,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onAudioQualChange(q) },
+                    )
+                }
+            }
+        }
+
+        // Actions: Formats + QUICK DOWNLOAD Button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedButton(
+                onClick = onFormats,
+                shape = CircleShape,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+                Icon(Icons.Outlined.Tune, contentDescription = "Formats", modifier = Modifier.size(18.dp))
+            }
+            Button(
+                onClick = onDownload,
+                shape = CircleShape,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = Color.White,
+                    ),
+                contentPadding = PaddingValues(vertical = 14.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "QUICK DOWNLOAD",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickModeCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    selected: Boolean,
+    accentSoft: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val bg by
+        animateColorAsState(
+            targetValue = if (selected) accentSoft else MaterialTheme.colorScheme.surfaceContainerHigh,
+            animationSpec = tween(220, easing = OneUIEasing),
+            label = "qdModeBg",
+        )
+    val border by
+        animateColorAsState(
+            targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            animationSpec = tween(220, easing = OneUIEasing),
+            label = "qdModeBorder",
+        )
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = bg,
+        border = BorderStroke(1.5.dp, border),
+        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint =
+                    if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.4.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(text = subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun QuickChip(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val bg by
+        animateColorAsState(
+            targetValue =
+                if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+            animationSpec = tween(200, easing = OneUIEasing),
+            label = "qdChipBg",
+        )
+    val fg by
+        animateColorAsState(
+            targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            animationSpec = tween(200, easing = OneUIEasing),
+            label = "qdChipFg",
+        )
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = bg,
+        modifier = modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick),
+    ) {
+        Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg)
         }
     }
 }
