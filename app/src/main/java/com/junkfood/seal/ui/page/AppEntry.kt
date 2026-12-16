@@ -1,271 +1,183 @@
 package com.junkfood.seal.ui.page
 
-import android.webkit.CookieManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DrawerValue
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
-import androidx.navigation.navigation
-import com.junkfood.seal.App
-import com.junkfood.seal.R
-import com.junkfood.seal.ui.common.HapticFeedback.slightHapticFeedback
-import com.junkfood.seal.ui.common.LocalWindowWidthState
+import com.junkfood.seal.download.DownloaderV2
+import com.junkfood.seal.download.Task.DownloadState
 import com.junkfood.seal.ui.common.Route
 import com.junkfood.seal.ui.common.animatedComposable
-import com.junkfood.seal.ui.common.animatedComposableVariant
-import com.junkfood.seal.ui.common.arg
-import com.junkfood.seal.ui.common.id
-import com.junkfood.seal.ui.common.slideInVerticallyComposable
 import com.junkfood.seal.ui.component.AdBanner
-import com.junkfood.seal.ui.page.command.TaskListPage
-import com.junkfood.seal.ui.page.command.TaskLogPage
 import com.junkfood.seal.ui.page.downloadv2.configure.DownloadDialogViewModel
-import com.junkfood.seal.ui.page.downloadv2.DownloadPageV2
-import com.junkfood.seal.ui.page.settings.SettingsPage
-import com.junkfood.seal.ui.page.settings.about.AboutPage
-import com.junkfood.seal.ui.page.settings.about.CreditsPage
-import com.junkfood.seal.ui.page.settings.about.SponsorsPage
-import com.junkfood.seal.ui.page.settings.about.UpdatePage
-import com.junkfood.seal.ui.page.settings.appearance.AppearancePreferences
-import com.junkfood.seal.ui.page.settings.appearance.DarkThemePreferences
-import com.junkfood.seal.ui.page.settings.appearance.LanguagePage
-import com.junkfood.seal.ui.page.settings.command.TemplateEditPage
-import com.junkfood.seal.ui.page.settings.command.TemplateListPage
 import com.junkfood.seal.ui.page.settings.directory.DownloadDirectoryPreferences
-import com.junkfood.seal.ui.page.settings.format.DownloadFormatPreferences
-import com.junkfood.seal.ui.page.settings.format.SubtitlePreference
-import com.junkfood.seal.ui.page.settings.general.GeneralDownloadPreferences
-import com.junkfood.seal.ui.page.settings.interaction.InteractionPreferencePage
-import com.junkfood.seal.ui.page.settings.network.CookieProfilePage
-import com.junkfood.seal.ui.page.settings.network.CookiesViewModel
-import com.junkfood.seal.ui.page.settings.network.NetworkPreferences
-import com.junkfood.seal.ui.page.settings.network.WebViewPage
-import com.junkfood.seal.ui.page.settings.troubleshooting.TroubleShootingPage
 import com.junkfood.seal.ui.page.videolist.VideoListPage
-import kotlinx.coroutines.launch
-import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
-private const val TAG = "HomeEntry"
+private data class NavTab(val route: String, val label: String, val icon: ImageVector)
 
-private val TopDestinations =
-    listOf(Route.HOME, Route.TASK_LIST, Route.SETTINGS_PAGE, Route.DOWNLOADS)
+private val PvlmTabs =
+    listOf(
+        NavTab(Route.HOME, "Download", Icons.Outlined.Download),
+        NavTab(Route.DOWNLOADS, "Files", Icons.Outlined.Folder),
+        NavTab(Route.SETTINGS_PAGE, "Settings", Icons.Outlined.Settings),
+    )
 
 @Composable
-fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
-
+fun AppEntry(
+    dialogViewModel: DownloadDialogViewModel,
+    downloader: DownloaderV2 = koinInject(),
+) {
     val navController = rememberNavController()
-    val context = LocalContext.current
-    val view = LocalView.current
-    val windowWidth = LocalWindowWidthState.current
-    val sheetState by dialogViewModel.sheetStateFlow.collectAsStateWithLifecycle()
-    val cookiesViewModel: CookiesViewModel = koinViewModel()
-
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    val versionReport = App.packageInfo.versionName.toString()
-    val appName = stringResource(R.string.app_name)
-    val scope = rememberCoroutineScope()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route ?: Route.HOME
 
     val onNavigateBack: () -> Unit = {
-        with(navController) {
-            if (currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
-                popBackStack()
-            }
+        if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+            navController.popBackStack()
         }
     }
 
-    if (sheetState is DownloadDialogViewModel.SheetState.Configure) {
-        if (navController.currentDestination?.route != Route.HOME) {
-            navController.popBackStack(route = Route.HOME, inclusive = false, saveState = true)
+    val hasActiveDownloads =
+        downloader.getTaskStateMap().values.any {
+            it.downloadState is DownloadState.Running ||
+                it.downloadState is DownloadState.FetchingInfo
         }
-    }
 
-    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-    var currentTopDestination by rememberSaveable { mutableStateOf(currentRoute) }
-
-    LaunchedEffect(currentRoute) {
-        if (currentRoute in TopDestinations) {
-            currentTopDestination = currentRoute
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        NavigationDrawer(
-            windowWidth = windowWidth,
-            drawerState = drawerState,
-            currentRoute = currentRoute,
-            currentTopDestination = currentTopDestination,
-            showQuickSettings = true,
-            gesturesEnabled = currentRoute == Route.HOME,
-            onDismissRequest = { drawerState.close() },
-            onNavigateToRoute = {
-                if (currentRoute != it) {
-                    navController.navigate(it) {
-                        launchSingleTop = true
-                        popUpTo(route = Route.HOME)
+    Column(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+    ) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            NavHost(
+                navController = navController,
+                startDestination = Route.HOME,
+            ) {
+                animatedComposable(Route.HOME) {
+                    PvlmDownloadPage(dialogViewModel = dialogViewModel, downloader = downloader)
+                }
+                animatedComposable(Route.DOWNLOADS) {
+                    VideoListPage {
+                        navController.navigate(Route.HOME) {
+                            launchSingleTop = true
+                            popUpTo(Route.HOME)
+                        }
                     }
                 }
-            },
-            footer = {
-                Text(
-                    appName + "\n" + versionReport + "\n" + currentRoute,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 12.dp),
-                )
-            },
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                NavHost(
-                    modifier = Modifier.weight(1f),
-                    navController = navController,
-                    startDestination = Route.HOME,
-                ) {
-                animatedComposable(Route.HOME) {
-                    DownloadPageV2(
-                        dialogViewModel = dialogViewModel,
-                        onMenuOpen = {
-                            view.slightHapticFeedback()
-                            scope.launch { drawerState.open() }
-                        },
+                animatedComposable(Route.SETTINGS_PAGE) {
+                    PvlmSettingsPage(
+                        onOpenStorage = {
+                            navController.navigate(Route.DOWNLOAD_DIRECTORY) {
+                                launchSingleTop = true
+                            }
+                        }
                     )
                 }
-                animatedComposable(Route.DOWNLOADS) { VideoListPage { onNavigateBack() } }
-                animatedComposableVariant(Route.TASK_LIST) {
-                    TaskListPage(
-                        onNavigateBack = onNavigateBack,
-                        onNavigateToDetail = { navController.navigate(Route.TASK_LOG id it) },
-                    )
+                animatedComposable(Route.DOWNLOAD_DIRECTORY) {
+                    DownloadDirectoryPreferences { onNavigateBack() }
                 }
-                slideInVerticallyComposable(
-                    Route.TASK_LOG arg Route.TASK_HASHCODE,
-                    arguments = listOf(navArgument(Route.TASK_HASHCODE) { type = NavType.IntType }),
-                ) {
-                    TaskLogPage(
-                        onNavigateBack = onNavigateBack,
-                        taskHashCode = it.arguments?.getInt(Route.TASK_HASHCODE) ?: -1,
-                    )
-                }
-
-                settingsGraph(
-                    onNavigateBack = onNavigateBack,
-                    onNavigateTo = { route ->
-                        navController.navigate(route = route) { launchSingleTop = true }
-                    },
-                    cookiesViewModel = cookiesViewModel,
-                )
             }
-                AdBanner()
-            }
-
-            AppUpdater()
             YtdlpUpdater()
         }
-    }
-}
 
-fun NavGraphBuilder.settingsGraph(
-    onNavigateBack: () -> Unit,
-    onNavigateTo: (route: String) -> Unit,
-    cookiesViewModel: CookiesViewModel,
-) {
-    navigation(startDestination = Route.SETTINGS_PAGE, route = Route.SETTINGS) {
-        animatedComposable(Route.DOWNLOAD_DIRECTORY) {
-            DownloadDirectoryPreferences(onNavigateBack)
-        }
-        animatedComposable(Route.SETTINGS_PAGE) {
-            SettingsPage(onNavigateBack = onNavigateBack, onNavigateTo = onNavigateTo)
-        }
-        animatedComposable(Route.GENERAL_DOWNLOAD_PREFERENCES) {
-            GeneralDownloadPreferences(onNavigateBack = { onNavigateBack() }) {
-                onNavigateTo(Route.TEMPLATE)
-            }
-        }
-        animatedComposable(Route.DOWNLOAD_FORMAT) {
-            DownloadFormatPreferences(onNavigateBack = onNavigateBack) {
-                onNavigateTo(Route.SUBTITLE_PREFERENCES)
-            }
-        }
-        animatedComposable(Route.SUBTITLE_PREFERENCES) { SubtitlePreference { onNavigateBack() } }
-        animatedComposable(Route.ABOUT) {
-            AboutPage(
-                onNavigateBack = onNavigateBack,
-                onNavigateToCreditsPage = { onNavigateTo(Route.CREDITS) },
-                onNavigateToUpdatePage = { onNavigateTo(Route.AUTO_UPDATE) },
-                onNavigateToDonatePage = { onNavigateTo(Route.DONATE) },
-            )
-        }
-        animatedComposable(Route.DONATE) { SponsorsPage(onNavigateBack) }
-        animatedComposable(Route.CREDITS) { CreditsPage(onNavigateBack) }
-        animatedComposable(Route.AUTO_UPDATE) { UpdatePage(onNavigateBack) }
-        animatedComposable(Route.APPEARANCE) {
-            AppearancePreferences(onNavigateBack = onNavigateBack, onNavigateTo = onNavigateTo)
-        }
-        animatedComposable(Route.INTERACTION) { InteractionPreferencePage(onBack = onNavigateBack) }
-        animatedComposable(Route.LANGUAGES) { LanguagePage { onNavigateBack() } }
-        animatedComposable(Route.DOWNLOAD_DIRECTORY) {
-            DownloadDirectoryPreferences { onNavigateBack() }
-        }
-        animatedComposable(Route.TEMPLATE) {
-            TemplateListPage(onNavigateBack = onNavigateBack) {
-                onNavigateTo(Route.TEMPLATE_EDIT id it)
-            }
-        }
-        animatedComposable(
-            Route.TEMPLATE_EDIT arg Route.TEMPLATE_ID,
-            arguments = listOf(navArgument(Route.TEMPLATE_ID) { type = NavType.IntType }),
-        ) {
-            TemplateEditPage(onNavigateBack, it.arguments?.getInt(Route.TEMPLATE_ID) ?: -1)
-        }
-        animatedComposable(Route.DARK_THEME) { DarkThemePreferences { onNavigateBack() } }
-        animatedComposable(Route.NETWORK_PREFERENCES) {
-            NetworkPreferences(
-                navigateToCookieProfilePage = { onNavigateTo(Route.COOKIE_PROFILE) }
+        // Bottom 3-tab LocalDrop navigation bar
+        if (currentRoute in PvlmTabs.map { it.route }) {
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                onNavigateBack()
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .then(if (hasActiveDownloads) Modifier.navigationBarsPadding() else Modifier),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PvlmTabs.forEach { tab ->
+                        val selected = currentRoute == tab.route
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color =
+                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                else Color.Transparent,
+                            modifier =
+                                Modifier.weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        if (!selected) {
+                                            navController.navigate(tab.route) {
+                                                launchSingleTop = true
+                                                popUpTo(Route.HOME) { saveState = true }
+                                                restoreState = true
+                                            }
+                                        }
+                                    },
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Icon(
+                                    imageVector = tab.icon,
+                                    contentDescription = tab.label,
+                                    tint =
+                                        if (selected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = tab.label,
+                                    fontSize = 11.sp,
+                                    fontWeight =
+                                        if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color =
+                                        if (selected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
-        animatedComposable(Route.COOKIE_PROFILE) {
-            CookieProfilePage(
-                cookiesViewModel = cookiesViewModel,
-                navigateToCookieGeneratorPage = { onNavigateTo(Route.COOKIE_GENERATOR_WEBVIEW) },
-            ) {
-                onNavigateBack()
-            }
-        }
-        animatedComposable(Route.COOKIE_GENERATOR_WEBVIEW) {
-            WebViewPage(cookiesViewModel = cookiesViewModel) {
-                onNavigateBack()
-                CookieManager.getInstance().flush()
-            }
-        }
-        animatedComposable(Route.TROUBLESHOOTING) {
-            TroubleShootingPage(onNavigateTo = onNavigateTo, onBack = onNavigateBack)
+
+        // AdMob banner at bottom (hidden during active downloads)
+        if (!hasActiveDownloads) {
+            AdBanner()
         }
     }
 }
