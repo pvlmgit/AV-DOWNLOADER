@@ -112,11 +112,7 @@ object DownloadUtil {
                     if (cookies) {
                         enableCookies(userAgentString)
                     }
-                    addOption("--replace-in-metadata")
-                addOption("title")
-                addOption("/")
-                addOption("-")
-                if (restrictFilenames) {
+                    if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
                 }
@@ -151,11 +147,7 @@ object DownloadUtil {
             val request =
                 YoutubeDLRequest(url).apply {
                     addOption("-o", BASENAME)
-                    addOption("--replace-in-metadata")
-                addOption("title")
-                addOption("/")
-                addOption("-")
-                if (restrictFilenames) {
+                    if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
                     if (extractAudio) {
@@ -696,11 +688,7 @@ object DownloadUtil {
                     if (cookies) {
                         enableCookies(userAgentString)
                     }
-                    addOption("--replace-in-metadata")
-                addOption("title")
-                addOption("/")
-                addOption("-")
-                if (restrictFilenames) {
+                    if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
                     if (proxy) {
@@ -905,11 +893,7 @@ object DownloadUtil {
                     if (useDownloadArchive) {
                         useDownloadArchive()
                     }
-                    addOption("--replace-in-metadata")
-                addOption("title")
-                addOption("/")
-                addOption("-")
-                if (restrictFilenames) {
+                    if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
                     addOption(
@@ -950,11 +934,7 @@ object DownloadUtil {
                     if (useDownloadArchive) {
                         useDownloadArchive()
                     }
-                    addOption("--replace-in-metadata")
-                addOption("title")
-                addOption("/")
-                addOption("-")
-                if (restrictFilenames) {
+                    if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
                     addOption(
