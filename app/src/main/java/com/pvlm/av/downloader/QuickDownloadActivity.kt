@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pvlm.av.downloader.ui.common.LocalDarkTheme
 import com.pvlm.av.downloader.ui.common.SettingsProvider
 import com.pvlm.av.downloader.ui.component.OneUIEasing
+import com.pvlm.av.downloader.ui.component.showDownloadPopupNotification
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
@@ -215,6 +216,10 @@ class QuickDownloadActivity : ComponentActivity() {
                                         )
                                     },
                                     onDownload = {
+                                        showDownloadPopupNotification(
+                                            this@QuickDownloadActivity,
+                                            isAudio,
+                                        )
                                         viewModel.postAction(
                                             Action.DownloadWithPreset(
                                                 urlList = listOf(sharedUrlCached),

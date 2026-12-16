@@ -27,6 +27,7 @@ import com.pvlm.av.downloader.ui.common.animatedComposable
 import com.pvlm.av.downloader.ui.component.AdBanner
 import com.pvlm.av.downloader.ui.component.OneUIFloatingTabBar
 import com.pvlm.av.downloader.ui.component.OneUITabItem
+import com.pvlm.av.downloader.ui.component.PermissionGate
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.page.settings.directory.DownloadDirectoryPreferences
 import org.koin.compose.koinInject
@@ -69,6 +70,7 @@ fun AppEntry(
                 it.downloadState is DownloadState.FetchingInfo
         }
 
+    PermissionGate {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             NavHost(navController = navController, startDestination = Route.HOME) {
@@ -107,5 +109,6 @@ fun AppEntry(
                 onSelect = navigateToTab,
             )
         }
+    }
     }
 }

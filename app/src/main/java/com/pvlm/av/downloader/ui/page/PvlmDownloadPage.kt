@@ -78,6 +78,7 @@ import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
 import com.pvlm.av.downloader.ui.component.OneUIRow
+import com.pvlm.av.downloader.ui.component.showDownloadPopupNotification
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
@@ -149,6 +150,19 @@ fun PvlmDownloadPage(
                 st.downloadState is DownloadState.FetchingInfo ||
                 st.downloadState is DownloadState.Idle
         }
+    val completedIds =
+        activeTasks
+            .filter { (_, st) -> st.downloadState is DownloadState.Completed }
+            .map { it.key.id }
+            .toSet()
+    val shownCompletedIds = androidx.compose.runtime.remember { mutableSetOf<String>() }
+    LaunchedEffect(completedIds, hasActiveDownloads) {
+        val newlyCompleted = completedIds - shownCompletedIds
+        if (newlyCompleted.isNotEmpty() && !hasActiveDownloads) {
+            shownCompletedIds.addAll(newlyCompleted)
+            (context as? Activity)?.let { AdManager.showInterstitial(it) }
+        }
+    }
     val recentFiles = history.reversed().take(4)
 
     Box(
@@ -225,7 +239,10 @@ fun PvlmDownloadPage(
                                         unfocusedContainerColor =
                                             MaterialTheme.colorScheme.surfaceContainer,
                                         focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                        unfocusedBorderColor = Color.Transparent,
+                                        unfocusedBorderColor =
+                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                                alpha = 0.4f
+                                            ),
                                     ),
                                 trailingIcon = {
                                     if (urlText.isNotEmpty()) {
@@ -371,11 +388,7 @@ fun PvlmDownloadPage(
                                     if (!isUrlValid) {
                                         context.makeToast("Paste a valid link first")
                                     } else {
-                                        if (!hasActiveDownloads) {
-                                            (context as? Activity)?.let {
-                                                AdManager.showInterstitial(it)
-                                            }
-                                        }
+                                        showDownloadPopupNotification(context, isAudio)
                                         dialogViewModel.postAction(
                                             Action.DownloadWithPreset(
                                                 urlList = listOf(trimmedUrl),
