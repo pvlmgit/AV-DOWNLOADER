@@ -1,37 +1,44 @@
-# PVLM AV DOWNLOADER — Design System (PVLM LocalDrop)
+# PVLM AV DOWNLOADER — Design System (Samsung One UI 9.5)
 
-## Direction
-Minimalist, modern, dark-first utility interface inspired by PVLM LocalDrop and iOS design principles.
+## Application Identity
+- **App Name:** PVLM AV DOWNLOADER
+- **Namespace / Application ID:** `com.pvlm.av.downloader` (`com.pvlm.av.downloader.debug` for debug)
+- **License:** GNU GPL-3.0 (powered by `yt-dlp` / `youtubedl-android`)
 
-## Colors
-
-### Dark Mode (Default)
+## Color System
+### Dark Theme (Default)
 - Background: `#09090B`
-- Primary Surface: `#111114`
-- Secondary Surface: `#18181C`
-- Elevated Surface: `#202026`
-- Accent: `#3B82F6`
-- Primary Text: `#F4F4F5`
-- Secondary Text: `#A1A1AA`
-- Border: `#17FFFFFF`
-- Danger: `#EF4444`
+- Main surface: `#141418`
+- Secondary surface: `#1C1C22`
+- Elevated surface: `#25252C`
+- Primary accent: `#3B82F6`
+- Primary text: `#F5F5F7`
+- Secondary text: `#A1A1AA`
+- Outline: `#303038`
+- Error: `#EF4444`
+- Success: `#22C55E`
 
-### Light Mode
-- Background: `#F4F4F6`
-- Primary Surface: `#FFFFFF`
-- Secondary Surface: `#F1F2F6`
-- Accent: `#2563EB`
-- Primary Text: `#09090B`
-- Secondary Text: `#52525B`
+### Light Theme
+- Background: `#F5F5F7`
+- Main surface: `#FFFFFF`
+- Secondary surface: `#F0F0F3`
+- Elevated surface: `#E8E8ED`
+- Primary accent: `#2563EB`
+- Primary text: `#111114`
+- Secondary text: `#686873`
+- Outline: `#E1E1E6`
+- Error: `#DC2626`
+- Success: `#16A34A`
 
 ## Shapes
-- Small: `14dp`
-- Medium: `20dp`
-- Large: `24dp`
-- Extra Large: `28dp`
+- Small controls: `12dp`
+- Input fields / buttons: `16dp` (or pill)
+- Cards: `20dp`
+- Large containers: `24dp`
+- Bottom sheets: `28dp`
 
 ## Navigation
-3 destinations only:
-1. **Download** (`PvlmDownloadPage`) — URL input, Paste, Video/Audio toggle, Quality, Formats, Download button, active progress.
-2. **Files** (`VideoListPage`) — Downloaded videos & audio, open/share/delete.
-3. **Settings** (`PvlmSettingsPage`) — Dark/Light/Auto theme, Download Storage, App Info.
+Compact 3-tab bottom bar fixed to the bottom safe area:
+1. **Downloads** (`PvlmDownloadPage`)
+2. **Files** (`PvlmFilesPage`)
+3. **Settings** (`PvlmSettingsPage`)

@@ -44,7 +44,7 @@ android {
     buildFeatures { buildConfig = true }
 
     defaultConfig {
-        applicationId = "com.pvlm.avdownloader"
+        applicationId = "com.pvlm.av.downloader"
         minSdk = 24
         targetSdk = 35
         versionCode = 200_000_150
@@ -139,7 +139,7 @@ android {
     applicationVariants.all {
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "Seal-${defaultConfig.versionName}-${name}.apk"
+                "PVLM-AV-Downloader-${defaultConfig.versionName}-${name}.apk"
         }
     }
 
@@ -151,7 +151,7 @@ android {
     }
     androidResources { generateLocaleConfig = true }
 
-    namespace = "com.junkfood.seal"
+    namespace = "com.pvlm.av.downloader"
 }
 
 ktfmt { kotlinLangStyle() }
