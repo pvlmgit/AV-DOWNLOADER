@@ -143,9 +143,13 @@ object DownloadUtil {
         taskKey: String? = null,
         preferences: DownloadPreferences = DownloadPreferences.createFromPreferences(),
     ): Result<VideoInfo> {
+        val normalizedUrl =
+            Regex("""[?&]list=RD([A-Za-z0-9_-]{11})""").find(url)?.groupValues?.getOrNull(1)?.let {
+                "https://youtu.be/$it"
+            } ?: url
         with(preferences) {
             val request =
-                YoutubeDLRequest(url).apply {
+                YoutubeDLRequest(normalizedUrl).apply {
                     addOption("-o", BASENAME)
                     if (restrictFilenames) {
                         addOption("--restrict-filenames")
@@ -176,7 +180,9 @@ object DownloadUtil {
                         addOption("--playlist-items", playlistIndex)
                         addOption("--dump-json")
                     } else {
-                        addOption("--dump-single-json")
+                        addOption("--no-playlist")
+                        addOption("--playlist-items", 1)
+                        addOption("--dump-json")
                     }
                     addOption("-R", "1")
                     addOption("--no-playlist")
