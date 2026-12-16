@@ -5,10 +5,13 @@ import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -17,7 +20,84 @@ import androidx.compose.ui.text.style.TextDirection
 import com.google.android.material.color.MaterialColors
 import com.pvlm.av.downloader.ui.common.LocalFixedColorRoles
 import com.kyant.monet.LocalTonalPalettes
-import com.kyant.monet.dynamicColorScheme
+
+data class OneUIExtras(
+    val glassBackground: Color,
+    val glassBorder: Color,
+    val switchOff: Color,
+    val divider: Color,
+    val accentSoft: Color,
+    val pressed: Color,
+    val success: Color,
+)
+
+private val ExtrasLight =
+    OneUIExtras(
+        glassBackground = Color(0xB8FFFFFF),
+        glassBorder = Color(0x80FFFFFF),
+        switchOff = Color(0xFFE0E0E0),
+        divider = Color(0x0F000000),
+        accentSoft = Color(0xFFE3F0FD),
+        pressed = Color(0xFFE8E8E8),
+        success = Color(0xFF2E7D32),
+    )
+
+private val ExtrasDark =
+    OneUIExtras(
+        glassBackground = Color(0xB81C1C1C),
+        glassBorder = Color(0x1FFFFFFF),
+        switchOff = Color(0xFF3A3A3A),
+        divider = Color(0x14FFFFFF),
+        accentSoft = Color(0xFF1A2C3D),
+        pressed = Color(0xFF2A2A2A),
+        success = Color(0xFFA5D6A7),
+    )
+
+val LocalOneUIExtras = staticCompositionLocalOf { ExtrasDark }
+
+private val OneUILightColors =
+    lightColorScheme(
+        primary = Color(0xFF1976D2),
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFE3F0FD),
+        onPrimaryContainer = Color(0xFF0D2B45),
+        background = Color(0xFFFFFFFF),
+        onBackground = Color(0xFF1C1B1F),
+        surface = Color(0xFFF5F5F5),
+        onSurface = Color(0xFF1C1B1F),
+        onSurfaceVariant = Color(0xFF49454F),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF5F5F5),
+        surfaceContainer = Color(0xFFF5F5F5),
+        surfaceContainerHigh = Color(0xFFE8E8E8),
+        surfaceContainerHighest = Color(0xFFE8E8E8),
+        outline = Color(0x0F000000),
+        outlineVariant = Color(0x0F000000),
+        error = Color(0xFFBA1A1A),
+        tertiary = Color(0xFF2E7D32),
+    )
+
+private val OneUIDarkColors =
+    darkColorScheme(
+        primary = Color(0xFF42A5F5),
+        onPrimary = Color(0xFF002F4F),
+        primaryContainer = Color(0xFF1A2C3D),
+        onPrimaryContainer = Color(0xFFD6E8FF),
+        background = Color(0xFF000000),
+        onBackground = Color(0xFFE6E1E5),
+        surface = Color(0xFF1C1C1C),
+        onSurface = Color(0xFFE6E1E5),
+        onSurfaceVariant = Color(0xFFCAC4D0),
+        surfaceContainerLowest = Color(0xFF000000),
+        surfaceContainerLow = Color(0xFF1C1C1C),
+        surfaceContainer = Color(0xFF1C1C1C),
+        surfaceContainerHigh = Color(0xFF2A2A2A),
+        surfaceContainerHighest = Color(0xFF2A2A2A),
+        outline = Color(0x14FFFFFF),
+        outlineVariant = Color(0x14FFFFFF),
+        error = Color(0xFFFFB4AB),
+        tertiary = Color(0xFFA5D6A7),
+    )
 
 fun Color.applyOpacity(enabled: Boolean): Color {
     return if (enabled) this else this.copy(alpha = 0.62f)
@@ -57,52 +137,8 @@ fun SealTheme(
         }
     }
 
-    val colorScheme =
-        dynamicColorScheme(!darkTheme).run {
-            if (darkTheme) {
-                copy(
-                    background = Color(0xFF09090B),
-                    surface = Color(0xFF141418),
-                    surfaceContainerLowest = Color(0xFF09090B),
-                    surfaceContainerLow = Color(0xFF141418),
-                    surfaceContainer = Color(0xFF1C1C22),
-                    surfaceContainerHigh = Color(0xFF25252C),
-                    surfaceContainerHighest = Color(0xFF303038),
-                    primary = Color(0xFF3B82F6),
-                    onPrimary = Color.White,
-                    primaryContainer = Color(0xFF1E3A8A),
-                    onPrimaryContainer = Color(0xFFDBEAFE),
-                    onBackground = Color(0xFFF5F5F7),
-                    onSurface = Color(0xFFF5F5F7),
-                    onSurfaceVariant = Color(0xFFA1A1AA),
-                    outline = Color(0xFF303038),
-                    outlineVariant = Color(0xFF25252C),
-                    error = Color(0xFFEF4444),
-                    tertiary = Color(0xFF22C55E),
-                )
-            } else {
-                copy(
-                    background = Color(0xFFF5F5F7),
-                    surface = Color(0xFFFFFFFF),
-                    surfaceContainerLowest = Color(0xFFFFFFFF),
-                    surfaceContainerLow = Color(0xFFFFFFFF),
-                    surfaceContainer = Color(0xFFF0F0F3),
-                    surfaceContainerHigh = Color(0xFFE8E8ED),
-                    surfaceContainerHighest = Color(0xFFE1E1E6),
-                    primary = Color(0xFF2563EB),
-                    onPrimary = Color.White,
-                    primaryContainer = Color(0xFFDBEAFE),
-                    onPrimaryContainer = Color(0xFF1E3A8A),
-                    onBackground = Color(0xFF111114),
-                    onSurface = Color(0xFF111114),
-                    onSurfaceVariant = Color(0xFF686873),
-                    outline = Color(0xFFE1E1E6),
-                    outlineVariant = Color(0xFFE8E8ED),
-                    error = Color(0xFFDC2626),
-                    tertiary = Color(0xFF16A34A),
-                )
-            }
-        }
+    val colorScheme = if (darkTheme) OneUIDarkColors else OneUILightColors
+    val extras = if (darkTheme) ExtrasDark else ExtrasLight
 
     val textStyle =
         LocalTextStyle.current.copy(
@@ -114,6 +150,7 @@ fun SealTheme(
 
     CompositionLocalProvider(
         LocalFixedColorRoles provides FixedColorRoles.fromTonalPalettes(tonalPalettes),
+        LocalOneUIExtras provides extras,
         LocalTextStyle provides textStyle,
     ) {
         MaterialTheme(
@@ -126,7 +163,6 @@ fun SealTheme(
 }
 
 @Composable
-@Deprecated("Use SealTheme instead", replaceWith = ReplaceWith("SealTheme(content)"))
 fun PreviewThemeLight(content: @Composable () -> Unit) {
     SealTheme(darkTheme = false, content = content)
 }

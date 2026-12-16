@@ -1,0 +1,243 @@
+package com.pvlm.av.downloader.ui.component
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
+
+val OneUIEasing = CubicBezierEasing(0.22f, 0.25f, 0.00f, 1.00f)
+
+@Composable
+fun OneUIGroupTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        lineHeight = 17.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(start = 8.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+fun OneUIGroupCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surface),
+        content = { content() },
+    )
+}
+
+@Composable
+fun OneUIRow(
+    title: String,
+    icon: @Composable () -> Unit = {},
+    subtitle: String? = null,
+    trailing: @Composable () -> Unit = { OneUIChevron() },
+    isLast: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val extras = LocalOneUIExtras.current
+    Box {
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = 20.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Normal,
+                        lineHeight = 17.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            trailing()
+        }
+        if (!isLast) {
+            Box(
+                modifier =
+                    Modifier.align(Alignment.BottomStart)
+                        .padding(start = 54.dp)
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(extras.divider)
+            )
+        }
+    }
+}
+
+@Composable
+fun OneUIChevron() {
+    Icon(
+        imageVector = Icons.Outlined.ChevronRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+        modifier = Modifier.size(18.dp),
+    )
+}
+
+@Composable
+fun OneUISwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val extras = LocalOneUIExtras.current
+    val trackColor by
+        animateColorAsState(
+            targetValue = if (checked) MaterialTheme.colorScheme.primary else extras.switchOff,
+            animationSpec = tween(200, easing = OneUIEasing),
+            label = "oneui-switch-track",
+        )
+    val thumbOffset by
+        animateDpAsState(
+            targetValue = if (checked) 20.dp else 2.dp,
+            animationSpec = tween(220, easing = OneUIEasing),
+            label = "oneui-switch-thumb",
+        )
+    Box(
+        modifier =
+            Modifier.size(width = 52.dp, height = 32.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(trackColor)
+                .clickable(role = Role.Switch) { onCheckedChange(!checked) }
+    ) {
+        Box(
+            modifier =
+                Modifier.offset(x = thumbOffset, y = 2.dp)
+                    .size(28.dp)
+                    .shadow(1.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(Color.White)
+        )
+    }
+}
+
+data class OneUITabItem(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+)
+
+@Composable
+fun OneUIFloatingTabBar(
+    items: List<OneUITabItem>,
+    currentRoute: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val extras = LocalOneUIExtras.current
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .height(64.dp)
+                .shadow(4.dp, RoundedCornerShape(999.dp), clip = false)
+                .clip(RoundedCornerShape(999.dp))
+                .background(extras.glassBackground)
+                .border(1.dp, extras.glassBorder, RoundedCornerShape(999.dp))
+                .padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items.forEach { item ->
+            val selected = currentRoute == item.route
+            val pillBg by
+                animateColorAsState(
+                    targetValue = if (selected) extras.accentSoft else Color.Transparent,
+                    animationSpec = tween(220, easing = OneUIEasing),
+                    label = "tabPill",
+                )
+            val tint by
+                animateColorAsState(
+                    targetValue =
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = tween(220, easing = OneUIEasing),
+                    label = "tabTint",
+                )
+            Column(
+                modifier =
+                    Modifier.weight(1f)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(pillBg)
+                        .clickable { onSelect(item.route) }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Icon(
+                    imageVector = if (selected) item.selectedIcon else item.icon,
+                    contentDescription = item.label,
+                    tint = tint,
+                    modifier = Modifier.size(22.dp),
+                )
+                Text(
+                    text = item.label,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.2.sp,
+                    lineHeight = 12.sp,
+                    color = tint,
+                )
+            }
+        }
+    }
+}

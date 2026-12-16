@@ -4,11 +4,9 @@ import android.content.Intent
 import android.text.format.Formatter
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,9 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AudioFile
@@ -43,14 +39,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.pvlm.av.downloader.database.objects.DownloadedVideoInfo
+import com.pvlm.av.downloader.ui.component.OneUIEasing
+import com.pvlm.av.downloader.ui.component.OneUIGroupCard
+import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
+import com.pvlm.av.downloader.ui.component.OneUIRow
+import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
 import com.pvlm.av.downloader.util.DatabaseUtil
 import com.pvlm.av.downloader.util.FileUtil
 import com.pvlm.av.downloader.util.makeToast
@@ -66,8 +64,9 @@ private val AUDIO_EXTS = setOf("MP3", "M4A", "OPUS", "WAV", "FLAC", "OGG", "AAC"
 fun PvlmFilesPage() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val extras = LocalOneUIExtras.current
     val history by DatabaseUtil.getDownloadHistoryFlow().collectAsStateWithLifecycle(emptyList())
-    var filterTab by rememberSaveable { mutableIntStateOf(0) } // 0 = All, 1 = Video, 2 = Audio
+    var filterTab by rememberSaveable { mutableIntStateOf(0) }
 
     val filtered =
         history.reversed().filter { info ->
@@ -85,31 +84,31 @@ fun PvlmFilesPage() {
             Modifier.fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
         item {
-            Column(modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)) {
+            Column(modifier = Modifier.padding(bottom = 14.dp)) {
                 Text(
                     text = "Files",
-                    fontSize = 30.sp,
+                    fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.6).sp,
+                    letterSpacing = (-0.5).sp,
+                    lineHeight = 38.sp,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${filtered.size} downloaded item${if (filtered.size == 1) "" else "s"}",
-                    fontSize = 14.sp,
+                    text = "${filtered.size} item${if (filtered.size == 1) "" else "s"}",
+                    fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        // Filter Chips
+        // One UI Pill Filter Chips
         item {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 listOf("All", "Video", "Audio").forEachIndexed { idx, label ->
@@ -117,24 +116,24 @@ fun PvlmFilesPage() {
                     val bg by
                         animateColorAsState(
                             targetValue =
-                                if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceContainer,
-                            animationSpec = tween(160),
-                            label = "filterBg",
+                                if (selected) extras.accentSoft
+                                else MaterialTheme.colorScheme.surface,
+                            animationSpec = tween(200, easing = OneUIEasing),
+                            label = "fileFilterBg",
                         )
                     val fg by
                         animateColorAsState(
                             targetValue =
-                                if (selected) Color.White
+                                if (selected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
-                            animationSpec = tween(160),
-                            label = "filterFg",
+                            animationSpec = tween(200, easing = OneUIEasing),
+                            label = "fileFilterFg",
                         )
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(999.dp),
                         color = bg,
                         modifier =
-                            Modifier.clip(RoundedCornerShape(12.dp))
+                            Modifier.clip(RoundedCornerShape(999.dp))
                                 .clickable { filterTab = idx },
                     ) {
                         Text(
@@ -151,31 +150,26 @@ fun PvlmFilesPage() {
 
         if (filtered.isEmpty()) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                OneUIGroupCard {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(32.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
                             Icons.Outlined.FolderOpen,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(30.dp),
                         )
                         Text(
                             text = "No files yet",
                             fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Your downloaded videos and audio will appear here",
+                            text = "Downloaded videos and audio will appear here",
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -183,108 +177,85 @@ fun PvlmFilesPage() {
                 }
             }
         } else {
-            items(filtered, key = { it.id }) { info ->
-                FileItemCard(
-                    info = info,
-                    onOpen = {
-                        FileUtil.openFile(info.videoPath) { context.makeToast("File not found") }
-                    },
-                    onShare = {
-                        FileUtil.createIntentForSharingFile(info.videoPath)?.let { intent ->
-                            context.startActivity(Intent.createChooser(intent, "Share file"))
-                        } ?: context.makeToast("File not found")
-                    },
-                    onDelete = {
-                        scope.launch(Dispatchers.IO) {
-                            DatabaseUtil.deleteInfoList(listOf(info), deleteFile = true)
-                        }
-                        context.makeToast("Deleted")
-                    },
-                )
-            }
-        }
-    }
-}
+            item {
+                OneUIGroupTitle("Downloaded")
+                OneUIGroupCard {
+                    filtered.forEachIndexed { index, info ->
+                        val file = File(info.videoPath)
+                        val ext = file.extension.uppercase().ifBlank { "MEDIA" }
+                        val isAudio = ext in AUDIO_EXTS
+                        val sizeText =
+                            if (file.exists()) Formatter.formatShortFileSize(context, file.length())
+                            else "Missing"
+                        val dateText =
+                            if (file.exists()) {
+                                DateFormat.getDateInstance(DateFormat.MEDIUM)
+                                    .format(Date(file.lastModified()))
+                            } else ""
+                        val subtitle =
+                            listOfNotNull(ext, sizeText, dateText.ifBlank { null })
+                                .joinToString(" · ")
 
-@Composable
-private fun FileItemCard(
-    info: DownloadedVideoInfo,
-    onOpen: () -> Unit,
-    onShare: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val context = LocalContext.current
-    val file = File(info.videoPath)
-    val ext = file.extension.uppercase().ifBlank { "MEDIA" }
-    val isAudio = ext in AUDIO_EXTS
-    val sizeText =
-        if (file.exists()) Formatter.formatShortFileSize(context, file.length()) else "Missing"
-    val dateText =
-        if (file.exists()) {
-            DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(file.lastModified()))
-        } else ""
-    val meta = listOfNotNull(ext, sizeText, dateText.ifBlank { null }).joinToString(" · ")
-
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier =
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onOpen),
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier =
-                    Modifier.size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector =
-                        if (isAudio) Icons.Outlined.AudioFile else Icons.Outlined.VideoFile,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(21.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = info.videoTitle.ifBlank { file.name },
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = meta,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            IconButton(onClick = onShare) {
-                Icon(
-                    Icons.Outlined.Share,
-                    contentDescription = "Share",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(19.dp),
-                )
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Outlined.DeleteOutline,
-                    contentDescription = "Delete",
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(19.dp),
-                )
+                        OneUIRow(
+                            title = info.videoTitle.ifBlank { file.name },
+                            subtitle = subtitle,
+                            icon = {
+                                Icon(
+                                    imageVector =
+                                        if (isAudio) Icons.Outlined.AudioFile
+                                        else Icons.Outlined.VideoFile,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            isLast = index == filtered.lastIndex,
+                            onClick = {
+                                FileUtil.openFile(info.videoPath) {
+                                    context.makeToast("File not found")
+                                }
+                            },
+                            trailing = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = {
+                                            FileUtil.createIntentForSharingFile(info.videoPath)
+                                                ?.let { intent ->
+                                                    context.startActivity(
+                                                        Intent.createChooser(intent, "Share file")
+                                                    )
+                                                } ?: context.makeToast("File not found")
+                                        }
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Share,
+                                            contentDescription = "Share",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            scope.launch(Dispatchers.IO) {
+                                                DatabaseUtil.deleteInfoList(
+                                                    listOf(info),
+                                                    deleteFile = true,
+                                                )
+                                            }
+                                            context.makeToast("Deleted")
+                                        }
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.DeleteOutline,
+                                            contentDescription = "Delete",
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
             }
         }
     }

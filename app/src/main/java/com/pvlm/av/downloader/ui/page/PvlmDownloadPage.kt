@@ -74,6 +74,11 @@ import com.pvlm.av.downloader.download.DownloaderV2
 import com.pvlm.av.downloader.download.Task
 import com.pvlm.av.downloader.download.Task.DownloadState
 import com.pvlm.av.downloader.ui.component.AdManager
+import com.pvlm.av.downloader.ui.component.OneUIEasing
+import com.pvlm.av.downloader.ui.component.OneUIGroupCard
+import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
+import com.pvlm.av.downloader.ui.component.OneUIRow
+import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.FormatPage
@@ -157,22 +162,23 @@ fun PvlmDownloadPage(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // One UI 9.5 Header
+            // One UI 9.5 Header (32sp / 700 / -0.5sp)
             item {
                 Column(modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp)) {
                     Text(
                         text = "PVLM AV DOWNLOADER",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.2.sp,
+                        letterSpacing = 1.sp,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Downloads",
-                        fontSize = 30.sp,
+                        fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.6).sp,
+                        letterSpacing = (-0.5).sp,
+                        lineHeight = 38.sp,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
@@ -184,12 +190,11 @@ fun PvlmDownloadPage(
                 }
             }
 
-            // URL Input + Paste Row (One UI 9.5 Card)
+            // URL Input + Paste Row (One UI 9.5 18dp Card)
             item {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.fillMaxWidth().animateContentSize(),
                 ) {
                     Column(
@@ -527,28 +532,29 @@ private fun ModeOptionCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val extras = LocalOneUIExtras.current
     val bg by
         animateColorAsState(
             targetValue =
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                else MaterialTheme.colorScheme.surfaceContainer,
-            animationSpec = tween(180),
+                if (selected) extras.accentSoft
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+            animationSpec = tween(220, easing = OneUIEasing),
             label = "modeBg",
         )
     val border by
         animateColorAsState(
             targetValue =
                 if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.outline,
-            animationSpec = tween(180),
+                else Color.Transparent,
+            animationSpec = tween(220, easing = OneUIEasing),
             label = "modeBorder",
         )
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = bg,
-        border = BorderStroke(1.2.dp, border),
-        modifier = modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick),
+        border = BorderStroke(1.5.dp, border),
+        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
