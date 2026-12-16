@@ -29,7 +29,6 @@ import com.pvlm.av.downloader.ui.component.OneUIFloatingTabBar
 import com.pvlm.av.downloader.ui.component.OneUITabItem
 import com.pvlm.av.downloader.ui.component.PermissionGate
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
-import com.pvlm.av.downloader.ui.page.settings.directory.DownloadDirectoryPreferences
 import org.koin.compose.koinInject
 
 private val OneUiTabs =
@@ -83,16 +82,7 @@ fun AppEntry(
                 }
                 animatedComposable(Route.DOWNLOADS) { PvlmFilesPage() }
                 animatedComposable(Route.SETTINGS_PAGE) {
-                    PvlmSettingsPage(
-                        onOpenStorage = {
-                            navController.navigate(Route.DOWNLOAD_DIRECTORY) {
-                                launchSingleTop = true
-                            }
-                        }
-                    )
-                }
-                animatedComposable(Route.DOWNLOAD_DIRECTORY) {
-                    DownloadDirectoryPreferences { onNavigateBack() }
+                    PvlmSettingsPage()
                 }
             }
             YtdlpUpdater()

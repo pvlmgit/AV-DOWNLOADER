@@ -112,7 +112,11 @@ object DownloadUtil {
                     if (cookies) {
                         enableCookies(userAgentString)
                     }
-                    if (restrictFilenames) {
+                    addOption("--replace-in-metadata")
+                addOption("title")
+                addOption("/")
+                addOption("-")
+                if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
                 }
@@ -147,7 +151,11 @@ object DownloadUtil {
             val request =
                 YoutubeDLRequest(url).apply {
                     addOption("-o", BASENAME)
-                    if (restrictFilenames) {
+                    addOption("--replace-in-metadata")
+                addOption("title")
+                addOption("/")
+                addOption("-")
+                if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
                     if (extractAudio) {
@@ -331,7 +339,7 @@ object DownloadUtil {
                     privateMode = PRIVATE_MODE.getBoolean(),
                     rateLimit = RATE_LIMIT.getBoolean(),
                     maxDownloadRate = PreferenceUtil.getMaxDownloadRate(),
-                    privateDirectory = PRIVATE_DIRECTORY.getBoolean(),
+                    privateDirectory = false,
                     cropArtwork = CROP_ARTWORK.getBoolean(),
                     sdcard = SDCARD_DOWNLOAD.getBoolean(),
                     sdcardUri = SDCARD_URI.getString(),
@@ -347,7 +355,7 @@ object DownloadUtil {
                     outputTemplate = OUTPUT_TEMPLATE.getString(),
                     useDownloadArchive = DOWNLOAD_ARCHIVE.getBoolean(),
                     embedMetadata = EMBED_METADATA.getBoolean(),
-                    restrictFilenames = RESTRICT_FILENAMES.getBoolean(),
+                    restrictFilenames = false,
                     supportAv1HardwareDecoding = checkIfAv1HardwareAccelerated(),
                     forceIpv4 = FORCE_IPV4.getBoolean(),
                     mergeAudioStream = false,
@@ -688,7 +696,11 @@ object DownloadUtil {
                     if (cookies) {
                         enableCookies(userAgentString)
                     }
-                    if (restrictFilenames) {
+                    addOption("--replace-in-metadata")
+                addOption("title")
+                addOption("/")
+                addOption("-")
+                if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
                     if (proxy) {
@@ -893,7 +905,11 @@ object DownloadUtil {
                     if (useDownloadArchive) {
                         useDownloadArchive()
                     }
-                    if (restrictFilenames) {
+                    addOption("--replace-in-metadata")
+                addOption("title")
+                addOption("/")
+                addOption("-")
+                if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
                     addOption(
@@ -934,7 +950,11 @@ object DownloadUtil {
                     if (useDownloadArchive) {
                         useDownloadArchive()
                     }
-                    if (restrictFilenames) {
+                    addOption("--replace-in-metadata")
+                addOption("title")
+                addOption("/")
+                addOption("-")
+                if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
                     addOption(

@@ -27,6 +27,9 @@ object AdManager {
     const val INTERSTITIAL_AD_UNIT = "ca-app-pub-5027219837565863/5270742507"
 
     private var interstitialAd: InterstitialAd? = null
+    private var lastShownMs: Long = 0L
+    private var completedCount: Int = 0
+    private const val COOLDOWN_MS: Long = 3 * 60 * 1000L // 3 min cooldown
 
     fun init(context: Context) {
         try {
@@ -54,8 +57,12 @@ object AdManager {
     }
 
     fun showInterstitial(activity: Activity) {
+        completedCount++
+        val now = System.currentTimeMillis()
+        if (completedCount % 2 != 0 || (now - lastShownMs) < COOLDOWN_MS) return
         val ad = interstitialAd ?: return
         interstitialAd = null
+        lastShownMs = now
         ad.show(activity)
         loadInterstitial(activity)
     }

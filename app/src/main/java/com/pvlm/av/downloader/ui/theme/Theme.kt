@@ -57,7 +57,7 @@ val LocalOneUIExtras = staticCompositionLocalOf { ExtrasDark }
 
 private val OneUILightColors =
     lightColorScheme(
-        primary = Color(0xFF1976D2),
+        primary = Color(0xFF1B6EF3),
         onPrimary = Color.White,
         primaryContainer = Color(0xFFE3F0FD),
         onPrimaryContainer = Color(0xFF0D2B45),
@@ -79,7 +79,7 @@ private val OneUILightColors =
 
 private val OneUIDarkColors =
     darkColorScheme(
-        primary = Color(0xFF42A5F5),
+        primary = Color(0xFF2F80ED),
         onPrimary = Color(0xFF002F4F),
         primaryContainer = Color(0xFF1A2C3D),
         onPrimaryContainer = Color(0xFFD6E8FF),

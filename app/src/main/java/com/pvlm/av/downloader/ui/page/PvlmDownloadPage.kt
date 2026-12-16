@@ -518,11 +518,28 @@ fun PvlmDownloadPage(
             }
         }
 
+        when (val ss = sheetState) {
+            is DownloadDialogViewModel.SheetState.Loading -> {
+                PvlmLoadingDialog(
+                    message = "Loading formats…",
+                    onCancel = { dialogViewModel.postAction(Action.Cancel) },
+                )
+            }
+            is DownloadDialogViewModel.SheetState.Error -> {
+                LaunchedEffect(ss) {
+                    context.makeToast(ss.throwable.message ?: "Failed to fetch formats")
+                    dialogViewModel.postAction(Action.Reset)
+                }
+            }
+            else -> Unit
+        }
+
         when (val sel = selectionState) {
             is DownloadDialogViewModel.SelectionState.FormatSelection -> {
-                FormatPage(
-                    state = sel,
-                    onDismissRequest = { dialogViewModel.postAction(Action.Reset) },
+                PvlmFormatPage(
+                    videoInfo = sel.info,
+                    audioOnly = isAudio,
+                    onDismiss = { dialogViewModel.postAction(Action.Reset) },
                 )
             }
             is DownloadDialogViewModel.SelectionState.PlaylistSelection -> {

@@ -67,8 +67,14 @@ import com.pvlm.av.downloader.ui.common.LocalDarkTheme
 import com.pvlm.av.downloader.ui.common.SettingsProvider
 import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.ui.component.showDownloadPopupNotification
+import com.pvlm.av.downloader.ui.page.PvlmFormatPage
+import com.pvlm.av.downloader.ui.page.PvlmLoadingDialog
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
+import com.pvlm.av.downloader.ui.page.PvlmFormatPage
+import com.pvlm.av.downloader.ui.page.PvlmLoadingDialog
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
+import com.pvlm.av.downloader.ui.page.PvlmFormatPage
+import com.pvlm.av.downloader.ui.page.PvlmLoadingDialog
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.FormatPage
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.PlaylistSelectionPage
@@ -143,6 +149,7 @@ class QuickDownloadActivity : ComponentActivity() {
             SettingsProvider(calculateWindowSizeClass(this).widthSizeClass) {
                 SealTheme(darkTheme = LocalDarkTheme.current.isDarkTheme()) {
                     val selectionState by viewModel.selectionStateFlow.collectAsStateWithLifecycle()
+                    val sheetStateFlowVal by viewModel.sheetStateFlow.collectAsStateWithLifecycle()
                     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
                     var isAudio by rememberSaveable { mutableStateOf(false) }
@@ -159,21 +166,26 @@ class QuickDownloadActivity : ComponentActivity() {
                             audioQuality = audioQual,
                         )
 
+                    if (sheetStateFlowVal is DownloadDialogViewModel.SheetState.Loading) {
+                        PvlmLoadingDialog(
+                            message = "Loading formats…",
+                            onCancel = {
+                                viewModel.postAction(Action.Cancel)
+                                finish()
+                            },
+                        )
+                    }
+
                     when (val sel = selectionState) {
                         is SelectionState.FormatSelection -> {
-                            Box(
-                                modifier =
-                                    Modifier.fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.background)
-                            ) {
-                                FormatPage(
-                                    state = sel,
-                                    onDismissRequest = {
-                                        viewModel.postAction(Action.Reset)
-                                        finish()
-                                    },
-                                )
-                            }
+                            PvlmFormatPage(
+                                videoInfo = sel.info,
+                                audioOnly = isAudio,
+                                onDismiss = {
+                                    viewModel.postAction(Action.Reset)
+                                    finish()
+                                },
+                            )
                         }
                         is SelectionState.PlaylistSelection -> {
                             Box(

@@ -1,7 +1,18 @@
 package com.pvlm.av.downloader.ui.page
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.pvlm.av.downloader.App
+import com.pvlm.av.downloader.ui.page.settings.directory.Directory
+import com.pvlm.av.downloader.util.FileUtil
+import com.pvlm.av.downloader.util.makeToast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,10 +54,22 @@ import com.pvlm.av.downloader.util.DarkThemePreference
 import com.pvlm.av.downloader.util.PreferenceUtil
 
 @Composable
-fun PvlmSettingsPage(onOpenStorage: () -> Unit) {
+fun PvlmSettingsPage() {
+    val context = LocalContext.current
     val darkThemePref = LocalDarkTheme.current
     val isDark = darkThemePref.isDarkTheme()
     val followSystem = darkThemePref.darkThemeValue == DarkThemePreference.FOLLOW_SYSTEM
+    var currentDir by remember { mutableStateOf(App.videoDownloadDir) }
+
+    val folderPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            uri?.let {
+                App.updateDownloadDir(it, Directory.VIDEO)
+                App.updateDownloadDir(it, Directory.AUDIO)
+                currentDir = FileUtil.getRealPath(it)
+                context.makeToast("Download folder updated")
+            }
+        }
 
     LazyColumn(
         modifier =
@@ -151,14 +174,14 @@ fun PvlmSettingsPage(onOpenStorage: () -> Unit) {
             }
         }
 
-        // Storage Group
+        // Storage Group (Own clean folder picker — no Seal settings)
         item {
             Spacer(Modifier.height(22.dp))
             OneUIGroupTitle("Storage")
             OneUIGroupCard {
                 OneUIRow(
-                    title = "Download storage location",
-                    subtitle = "Choose folder for saved video & audio",
+                    title = "Download folder",
+                    subtitle = currentDir.ifBlank { "Default Downloads folder" },
                     icon = {
                         Icon(
                             Icons.Outlined.Folder,
@@ -168,7 +191,7 @@ fun PvlmSettingsPage(onOpenStorage: () -> Unit) {
                     },
                     isLast = true,
                     trailing = { OneUIChevron() },
-                    onClick = onOpenStorage,
+                    onClick = { folderPicker.launch(null) },
                 )
             }
         }
