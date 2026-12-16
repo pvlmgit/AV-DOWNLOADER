@@ -131,6 +131,10 @@ fun PvlmDownloadPage(
     val isUrlValid =
         trimmedUrl.startsWith("http://", ignoreCase = true) ||
             trimmedUrl.startsWith("https://", ignoreCase = true)
+    val isPlaylistUrl =
+        isUrlValid &&
+            (trimmedUrl.contains("list=", ignoreCase = true) ||
+                trimmedUrl.contains("/playlist", ignoreCase = true))
 
     fun buildPreferences(): DownloadUtil.DownloadPreferences {
         return DownloadUtil.DownloadPreferences.createFromPreferences().copy(
@@ -350,6 +354,34 @@ fun PvlmDownloadPage(
                                         onClick = { audioQual = q },
                                     )
                                 }
+                            }
+                        }
+
+                        AnimatedVisibility(
+                            visible = isPlaylistUrl,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    dialogViewModel.postAction(
+                                        Action.FetchPlaylist(
+                                            url = trimmedUrl,
+                                            preferences = buildPreferences().copy(downloadPlaylist = true),
+                                        )
+                                    )
+                                },
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                                contentPadding = PaddingValues(vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = "Download Playlist",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
                             }
                         }
 
