@@ -232,5 +232,6 @@ class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel(
 
     private fun resetSelectionState() {
         mSelectionStateFlow.update { SelectionState.Idle }
+        mSheetStateFlow.update { SheetState.InputUrl }
     }
 }
