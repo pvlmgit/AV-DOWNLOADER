@@ -100,9 +100,20 @@ class App : Application() {
             }
         }
 
-        videoDownloadDir = VIDEO_DIRECTORY.getString(getExternalDownloadDirectory().absolutePath)
-
-        audioDownloadDir = AUDIO_DIRECTORY.getString(File(videoDownloadDir, "Audio").absolutePath)
+        val defaultDir = getExternalDownloadDirectory().absolutePath
+        val savedVideoDir = VIDEO_DIRECTORY.getString(defaultDir)
+        videoDownloadDir =
+            if (savedVideoDir.endsWith("/Seal") || savedVideoDir.endsWith("\\Seal")) {
+                VIDEO_DIRECTORY.updateString(defaultDir)
+                defaultDir
+            } else savedVideoDir
+        val defaultAudioDir = File(videoDownloadDir, "Audio").absolutePath
+        val savedAudioDir = AUDIO_DIRECTORY.getString(defaultAudioDir)
+        audioDownloadDir =
+            if (savedAudioDir.contains("/Seal")) {
+                AUDIO_DIRECTORY.updateString(defaultAudioDir)
+                defaultAudioDir
+            } else savedAudioDir
         if (!PreferenceUtil.containsKey(COMMAND_DIRECTORY)) {
             COMMAND_DIRECTORY.updateString(videoDownloadDir)
         }
