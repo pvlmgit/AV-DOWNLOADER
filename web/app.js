@@ -30,6 +30,8 @@ const state = {
         DEFAULT_API_BASE,
   theme: localStorage.getItem("pvlm_theme") || "dark",
   accentIdx: Number(localStorage.getItem("pvlm_accent") || 0),
+  fontSize: localStorage.getItem("pvlm_font") || "default",
+  layoutSize: localStorage.getItem("pvlm_layout") || "standard",
   queue: [],
 };
 
@@ -66,6 +68,8 @@ function setStatus(msg, tone = "info", persist = false) {
 function applyTheme() {
   const dark = state.theme === "dark";
   document.documentElement.setAttribute("data-theme", state.theme);
+  document.documentElement.setAttribute("data-font", state.fontSize);
+  document.documentElement.setAttribute("data-layout", state.layoutSize);
   const a = ACCENTS[state.accentIdx] || ACCENTS[0];
   document.documentElement.style.setProperty("--accent", dark ? a.dark : a.light);
   document.documentElement.style.setProperty("--accent-soft", dark ? a.darkSoft : a.lightSoft);
@@ -73,6 +77,8 @@ function applyTheme() {
   $("mob-theme-ic").innerHTML = dark ? SUN_SVG : MOON_SVG;
   $("rail-theme-label").textContent = dark ? "Light Mode" : "Dark Mode";
   $("sw-dark").setAttribute("aria-checked", String(dark));
+  document.querySelectorAll("[data-font]").forEach((b) => b.classList.toggle("active", b.dataset.font === state.fontSize));
+  document.querySelectorAll("[data-layout]").forEach((b) => b.classList.toggle("active", b.dataset.layout === state.layoutSize));
 }
 
 function renderQuality() {
@@ -484,6 +490,21 @@ document.querySelectorAll(".accent-dot").forEach((d) => {
     localStorage.setItem("pvlm_accent", String(state.accentIdx));
     document.querySelectorAll(".accent-dot").forEach((x) => x.classList.remove("selected"));
     d.classList.add("selected");
+    applyTheme();
+  };
+});
+
+document.querySelectorAll("[data-font]").forEach((b) => {
+  b.onclick = () => {
+    state.fontSize = b.dataset.font;
+    localStorage.setItem("pvlm_font", state.fontSize);
+    applyTheme();
+  };
+});
+document.querySelectorAll("[data-layout]").forEach((b) => {
+  b.onclick = () => {
+    state.layoutSize = b.dataset.layout;
+    localStorage.setItem("pvlm_layout", state.layoutSize);
     applyTheme();
   };
 });
