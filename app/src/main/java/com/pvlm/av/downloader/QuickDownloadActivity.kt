@@ -395,9 +395,11 @@ private fun QuickDownloadOneUiSheet(
                 onClick = onFormats,
                 shape = CircleShape,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
             ) {
                 Icon(Icons.Outlined.Tune, contentDescription = "Formats", modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Formats", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
             Button(
                 onClick = onDownload,

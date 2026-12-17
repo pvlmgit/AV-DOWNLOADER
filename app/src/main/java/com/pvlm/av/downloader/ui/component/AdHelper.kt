@@ -21,28 +21,44 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.pvlm.av.downloader.util.RemoteConfigManager
 
 object AdManager {
-    const val BANNER_AD_UNIT = "ca-app-pub-5027219837565863/8655066703"
-    const val INTERSTITIAL_AD_UNIT = "ca-app-pub-5027219837565863/5270742507"
+    private const val DEFAULT_BANNER_AD_UNIT = "ca-app-pub-5027219837565863/8655066703"
+    private const val DEFAULT_INTERSTITIAL_AD_UNIT = "ca-app-pub-5027219837565863/5270742507"
 
+    private var initialized = false
     private var interstitialAd: InterstitialAd? = null
     private var lastShownMs: Long = 0L
     private var completedCount: Int = 0
-    private const val COOLDOWN_MS: Long = 3 * 60 * 1000L // 3 min cooldown
+    private const val COOLDOWN_MS: Long = 3 * 60 * 1000L
+
+    val adsEnabled: Boolean
+        get() = RemoteConfigManager.config.adsEnabled
+
+    val bannerAdUnit: String
+        get() = RemoteConfigManager.config.bannerAdUnitId.ifBlank { DEFAULT_BANNER_AD_UNIT }
+
+    val interstitialAdUnit: String
+        get() =
+            RemoteConfigManager.config.interstitialAdUnitId.ifBlank { DEFAULT_INTERSTITIAL_AD_UNIT }
 
     fun init(context: Context) {
+        if (!adsEnabled) return
         try {
-            MobileAds.initialize(context) {}
+            if (!initialized) {
+                MobileAds.initialize(context) {}
+                initialized = true
+            }
             loadInterstitial(context)
         } catch (_: Exception) {}
     }
 
     fun loadInterstitial(context: Context) {
-        if (interstitialAd != null) return
+        if (!adsEnabled || interstitialAd != null) return
         InterstitialAd.load(
             context,
-            INTERSTITIAL_AD_UNIT,
+            interstitialAdUnit,
             AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
@@ -57,6 +73,7 @@ object AdManager {
     }
 
     fun showInterstitial(activity: Activity) {
+        if (!adsEnabled) return
         completedCount++
         val now = System.currentTimeMillis()
         if (completedCount % 2 != 0 || (now - lastShownMs) < COOLDOWN_MS) return
@@ -70,6 +87,8 @@ object AdManager {
 
 @Composable
 fun AdBanner(modifier: Modifier = Modifier, applyNavBarsPadding: Boolean = true) {
+    if (!AdManager.adsEnabled) return
+    val unitId = AdManager.bannerAdUnit
     Box(
         modifier =
             modifier
@@ -84,7 +103,7 @@ fun AdBanner(modifier: Modifier = Modifier, applyNavBarsPadding: Boolean = true)
                     val adView =
                         AdView(context).apply {
                             setAdSize(AdSize.BANNER)
-                            adUnitId = AdManager.BANNER_AD_UNIT
+                            adUnitId = unitId
                             loadAd(AdRequest.Builder().build())
                         }
                     addView(

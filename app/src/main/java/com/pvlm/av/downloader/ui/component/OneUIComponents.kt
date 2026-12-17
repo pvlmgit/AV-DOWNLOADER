@@ -1,14 +1,15 @@
 package com.pvlm.av.downloader.ui.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -16,7 +17,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -85,10 +85,19 @@ fun oneUILazyItemShape(index: Int, lastIndex: Int): RoundedCornerShape {
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
-/** iOS-style rubber-band overscroll bounce for LazyColumn / scrollable containers */
-fun Modifier.iosRubberBand(maxOffsetPx: Float = 90f): Modifier = composed {
-    val offsetY = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
+/** Silky zero-allocation iOS rubber-band overscroll bounce */
+fun Modifier.iosRubberBand(maxOffsetPx: Float = 72f): Modifier = composed {
+    var targetOffset by remember { mutableFloatStateOf(0f) }
+    val animatedOffset by
+        animateFloatAsState(
+            targetValue = targetOffset,
+            animationSpec =
+                spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium,
+                ),
+            label = "rubberBand",
+        )
     val connection = remember {
         object : NestedScrollConnection {
             override fun onPostScroll(
@@ -97,40 +106,23 @@ fun Modifier.iosRubberBand(maxOffsetPx: Float = 90f): Modifier = composed {
                 source: NestedScrollSource,
             ): Offset {
                 if (source == NestedScrollSource.UserInput && available.y != 0f) {
-                    val damped = (offsetY.value + available.y * 0.32f).coerceIn(-maxOffsetPx, maxOffsetPx)
-                    scope.launch { offsetY.snapTo(damped) }
+                    targetOffset = (targetOffset + available.y * 0.25f).coerceIn(-maxOffsetPx, maxOffsetPx)
                 }
                 return Offset.Zero
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (offsetY.value != 0f) {
-                    offsetY.animateTo(
-                        0f,
-                        spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                    )
-                }
+                targetOffset = 0f
                 return Velocity.Zero
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (offsetY.value != 0f) {
-                    offsetY.animateTo(
-                        0f,
-                        spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                    )
-                }
+                targetOffset = 0f
                 return Velocity.Zero
             }
         }
     }
-    this.nestedScroll(connection).graphicsLayer { translationY = offsetY.value }
+    this.nestedScroll(connection).graphicsLayer { translationY = animatedOffset }
 }
 
 @Composable

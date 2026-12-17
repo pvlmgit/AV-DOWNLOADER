@@ -191,7 +191,7 @@ fun PvlmDownloadPage(
         val hPad = LocalPvlmLayoutPadding.current
         LazyColumn(
             modifier = Modifier.fillMaxSize().iosRubberBand(),
-            contentPadding = PaddingValues(horizontal = hPad, vertical = 14.dp),
+            contentPadding = PaddingValues(start = hPad, end = hPad, top = 14.dp, bottom = 150.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // One UI 9.5 Header (32sp / 700 / -0.5sp)
@@ -371,7 +371,7 @@ fun PvlmDownloadPage(
                             }
                         }
 
-                        // Playlist Checkbox + Scan Button Row (always fits cleanly)
+                        // Single clean Playlist checkbox (no redundant second Scan button)
                         Row(
                             modifier =
                                 Modifier.fillMaxWidth()
@@ -379,72 +379,35 @@ fun PvlmDownloadPage(
                                     .clickable { isPlaylistMode = !isPlaylistMode }
                                     .padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Checkbox(
-                                    checked = isPlaylistMode,
-                                    onCheckedChange = { isPlaylistMode = it },
-                                    colors =
-                                        CheckboxDefaults.colors(
-                                            checkedColor = MaterialTheme.colorScheme.primary
-                                        ),
+                            Checkbox(
+                                checked = isPlaylistMode,
+                                onCheckedChange = { isPlaylistMode = it },
+                                colors =
+                                    CheckboxDefaults.colors(
+                                        checkedColor = MaterialTheme.colorScheme.primary
+                                    ),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Playlist mode",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Playlist mode",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        text =
-                                            if (isPlaylistUrl) "Playlist detected"
-                                            else "Scan & pick multiple",
-                                        fontSize = 12.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        color =
-                                            if (isPlaylistUrl) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                            if (isPlaylistMode || isPlaylistUrl) {
-                                OutlinedButton(
-                                    onClick = {
-                                        if (!isUrlValid) {
-                                            context.makeToast("Paste a valid playlist link first")
-                                        } else {
-                                            dialogViewModel.postAction(
-                                                Action.FetchPlaylist(
-                                                    url = trimmedUrl,
-                                                    preferences =
-                                                        buildPreferences().copy(
-                                                            downloadPlaylist = true
-                                                        ),
-                                                )
-                                            )
-                                        }
-                                    },
-                                    shape = CircleShape,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                                    contentPadding =
-                                        PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                ) {
-                                    Text(
-                                        text = "Scan",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
+                                Text(
+                                    text =
+                                        if (isPlaylistUrl) "Playlist detected · tap Scan Playlist below"
+                                        else "Check to scan & pick multiple tracks",
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color =
+                                        if (isPlaylistUrl) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
 
@@ -475,6 +438,12 @@ fun PvlmDownloadPage(
                                     Icons.Outlined.Tune,
                                     contentDescription = "Formats",
                                     modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Formats",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
                                 )
                             }
 
@@ -625,8 +594,11 @@ fun PvlmDownloadPage(
             when (val ss = sheetState) {
                 is DownloadDialogViewModel.SheetState.Loading -> {
                     PvlmLoadingDialog(
-                        message = "Loading formats…",
-                        onCancel = { dialogViewModel.postAction(Action.Cancel) },
+                        message = if (isPlaylistMode) "Scanning playlist…" else "Loading formats…",
+                        onCancel = {
+                            dialogViewModel.postAction(Action.Cancel)
+                            dialogViewModel.postAction(Action.Reset)
+                        },
                     )
                 }
                 is DownloadDialogViewModel.SheetState.Error -> {

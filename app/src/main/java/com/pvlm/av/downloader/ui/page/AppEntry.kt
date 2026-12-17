@@ -16,8 +16,14 @@ import androidx.compose.material.icons.outlined.Queue
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -30,6 +36,8 @@ import com.pvlm.av.downloader.ui.component.OneUIFloatingTabBar
 import com.pvlm.av.downloader.ui.component.OneUITabItem
 import com.pvlm.av.downloader.ui.component.PermissionGate
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
+import com.pvlm.av.downloader.util.RemoteConfigManager
+import com.pvlm.av.downloader.util.RemoteUpdateDialog
 import org.koin.compose.koinInject
 
 private val OneUiTabs =
@@ -45,9 +53,22 @@ fun AppEntry(
     dialogViewModel: DownloadDialogViewModel,
     downloader: DownloaderV2 = koinInject(),
 ) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Route.HOME
+
+    // Fetch Supabase remote config on launch & whenever app returns to foreground
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                RemoteConfigManager.fetchAsync(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val navigateToTab: (String) -> Unit = { route ->
         if (currentRoute != route) {
@@ -66,34 +87,43 @@ fun AppEntry(
         }
 
     PermissionGate {
-        Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                NavHost(navController = navController, startDestination = Route.HOME) {
-                    animatedComposable(Route.HOME) {
-                        PvlmDownloadPage(
-                            dialogViewModel = dialogViewModel,
-                            onSeeAllFiles = { navigateToTab(Route.DOWNLOADS) },
-                            downloader = downloader,
-                        )
-                    }
-                    animatedComposable(Route.TASK_LIST) { PvlmQueuePage(downloader = downloader) }
-                    animatedComposable(Route.DOWNLOADS) { PvlmFilesPage() }
-                    animatedComposable(Route.SETTINGS_PAGE) { PvlmSettingsPage() }
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            NavHost(
+                navController = navController,
+                startDestination = Route.HOME,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                animatedComposable(Route.HOME) {
+                    PvlmDownloadPage(
+                        dialogViewModel = dialogViewModel,
+                        onSeeAllFiles = { navigateToTab(Route.DOWNLOADS) },
+                        downloader = downloader,
+                    )
                 }
-                YtdlpUpdater()
+                animatedComposable(Route.TASK_LIST) { PvlmQueuePage(downloader = downloader) }
+                animatedComposable(Route.DOWNLOADS) { PvlmFilesPage() }
+                animatedComposable(Route.SETTINGS_PAGE) { PvlmSettingsPage() }
             }
 
-            if (!hasActiveDownloads) {
-                AdBanner(applyNavBarsPadding = false)
+            // Truly floating glass bottom bar + AdMob banner overlay
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (!hasActiveDownloads) {
+                    AdBanner(applyNavBarsPadding = false)
+                }
+                if (currentRoute in OneUiTabs.map { it.route }) {
+                    OneUIFloatingTabBar(
+                        items = OneUiTabs,
+                        currentRoute = currentRoute,
+                        onSelect = navigateToTab,
+                    )
+                }
             }
 
-            if (currentRoute in OneUiTabs.map { it.route }) {
-                OneUIFloatingTabBar(
-                    items = OneUiTabs,
-                    currentRoute = currentRoute,
-                    onSelect = navigateToTab,
-                )
-            }
+            YtdlpUpdater()
+            RemoteUpdateDialog()
         }
     }
 }

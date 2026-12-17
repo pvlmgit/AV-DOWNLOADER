@@ -97,7 +97,7 @@ fun PvlmFilesPage() {
                 .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .iosRubberBand(),
-        contentPadding = PaddingValues(horizontal = hPad, vertical = 12.dp),
+        contentPadding = PaddingValues(start = hPad, end = hPad, top = 12.dp, bottom = 150.dp),
     ) {
         item {
             Column(modifier = Modifier.padding(bottom = 14.dp)) {

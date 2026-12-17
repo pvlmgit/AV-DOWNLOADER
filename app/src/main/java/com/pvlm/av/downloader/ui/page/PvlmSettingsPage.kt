@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.SettingsBrightness
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -65,6 +66,7 @@ import com.pvlm.av.downloader.ui.theme.PvlmUiPrefs
 import com.pvlm.av.downloader.util.DarkThemePreference
 import com.pvlm.av.downloader.util.FileUtil
 import com.pvlm.av.downloader.util.PreferenceUtil
+import com.pvlm.av.downloader.util.RemoteConfigManager
 import com.pvlm.av.downloader.util.makeToast
 
 @Composable
@@ -93,7 +95,7 @@ fun PvlmSettingsPage() {
                 .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .iosRubberBand(),
-        contentPadding = PaddingValues(horizontal = hPad, vertical = 12.dp),
+        contentPadding = PaddingValues(start = hPad, end = hPad, top = 12.dp, bottom = 150.dp),
     ) {
         // Header
         item {
@@ -337,6 +339,24 @@ fun PvlmSettingsPage() {
                         )
                     },
                     trailing = {},
+                )
+                OneUIRow(
+                    title = "Check for updates",
+                    subtitle = "Check Supabase for newer versions",
+                    icon = {
+                        Icon(
+                            Icons.Outlined.SystemUpdate,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    },
+                    trailing = { OneUIChevron() },
+                    onClick = {
+                        context.makeToast("Checking for updates…")
+                        RemoteConfigManager.fetchAsync(context, manual = true) { msg ->
+                            msg?.let { context.makeToast(it) }
+                        }
+                    },
                 )
                 OneUIRow(
                     title = "Open-source licenses",
