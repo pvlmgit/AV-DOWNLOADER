@@ -351,10 +351,24 @@ body {
   font-size: 12px; color: var(--text-secondary);
 }
 
-/* Android APK Showcase (Professional LocalDrop-style) */
+/* Premium Android APK Showcase */
+.apk-hero-card {
+  position: relative;
+  border-radius: 28px;
+  padding: 32px 28px;
+  margin-bottom: 26px;
+  background: radial-gradient(
+      circle at 82% 35%,
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      transparent 58%
+    ),
+    var(--bg-surface);
+  border: 1px solid var(--divider);
+  overflow: hidden;
+}
 .apk-hero {
-  display: grid; grid-template-columns: 1.1fr 0.9fr;
-  gap: 32px; align-items: center; margin-bottom: 28px;
+  display: grid; grid-template-columns: 1.08fr 0.92fr;
+  gap: 32px; align-items: center;
 }
 .apk-spec-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .apk-badge {
@@ -364,44 +378,85 @@ body {
 }
 .apk-spec-pill {
   display: inline-block; padding: 5px 11px; border-radius: 999px;
-  background: var(--bg-surface); color: var(--text-secondary);
+  background: var(--bg-primary); color: var(--text-secondary);
   font-size: 12px; font-weight: 600; border: 1px solid var(--divider);
 }
-.apk-heading { margin-top: 14px; font-size: 34px; line-height: 1.14; }
+.apk-heading { margin-top: 14px; font-size: 34px; line-height: 1.14; letter-spacing: -0.7px; }
 .apk-lead {
-  margin: 14px 0 22px; font-size: 15px; line-height: 1.6; color: var(--text-secondary);
+  margin: 14px 0 24px; font-size: 15px; line-height: 1.62; color: var(--text-secondary);
 }
 .apk-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.apk-dl-btn, .apk-gh-btn { text-decoration: none; padding: 0 22px; }
+.apk-dl-btn, .apk-gh-btn { text-decoration: none; padding: 0 24px; }
 .apk-trust-row {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
   font-size: 12px; color: var(--text-secondary);
 }
 
-.phone-showcase { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.phone-stage { display: flex; align-items: center; gap: 12px; }
+/* Realistic Flat-Edge Brushed Aluminum Frame + Key Island */
+.phone-showcase {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.phone-glow {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -56%);
+  width: 240px; height: 340px; border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 32%, transparent), transparent 70%);
+  filter: blur(28px); pointer-events: none; z-index: 0;
+}
+.phone-stage {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 14px;
+}
 .ss-nav-btn {
   width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--divider);
-  background: var(--bg-surface); color: var(--text-primary);
+  background: var(--bg-primary); color: var(--text-primary);
   font-size: 20px; line-height: 1; display: grid; place-items: center;
-  cursor: pointer; transition: background 150ms var(--ease);
+  cursor: pointer; transition: background 150ms var(--ease), transform 150ms var(--ease);
 }
-.ss-nav-btn:hover { background: var(--bg-pressed); }
+.ss-nav-btn:hover { background: var(--bg-pressed); transform: scale(1.06); }
+
+.phone-hardware { position: relative; display: flex; align-items: center; }
+
+/* Signature raised Key Island on right frame edge */
+.key-island {
+  position: absolute; right: -5px; top: 108px;
+  width: 5px; height: 132px; border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #52545e, #2f3138 50%, #484a54);
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 10px 0 14px; z-index: 0;
+}
+.hw-btn {
+  display: block; width: 2.5px; margin-left: auto; margin-right: -2px;
+  border-radius: 0 2px 2px 0; background: #6b6e7a;
+}
+.hw-vol { height: 54px; }
+.hw-pwr { height: 32px; }
 
 .phone-frame {
-  width: 244px; height: 516px; border-radius: 40px;
-  background: #0b0b0e; border: 7px solid #282830;
-  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.08);
-  position: relative; padding: 5px; overflow: hidden;
+  width: 248px; height: 528px; border-radius: 36px;
+  background: linear-gradient(145deg, #4f525c 0%, #2b2d34 25%, #1c1d22 70%, #3d4049 100%);
+  padding: 4px;
+  box-shadow:
+    0 32px 64px rgba(0, 0, 0, 0.56),
+    0 6px 18px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  position: relative; z-index: 1;
+}
+.phone-speaker {
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  width: 44px; height: 2.5px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); z-index: 5;
 }
 .phone-camera {
-  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-  width: 10px; height: 10px; border-radius: 999px; background: #0d0d10;
-  border: 1px solid rgba(255, 255, 255, 0.14); z-index: 4;
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  width: 10px; height: 10px; border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #2a3347, #09090c 68%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); z-index: 5;
 }
 .phone-screen-real {
   width: 100%; height: 100%; border-radius: 31px; overflow: hidden;
   background: #000; position: relative;
+  box-shadow: inset 0 0 0 3px #050507;
 }
 .ss-img {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -410,30 +465,41 @@ body {
 }
 .ss-img.active { opacity: 1; }
 
-.mock-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.mock-dot {
-  border: none; border-radius: 999px; padding: 6px 12px;
-  background: var(--bg-surface); color: var(--text-secondary);
-  font-size: 12px; font-weight: 600; cursor: pointer;
-  transition: background 180ms var(--ease), color 180ms var(--ease);
+.mock-dots {
+  position: relative; z-index: 1;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
 }
-.mock-dot:hover { background: var(--bg-pressed); }
-.mock-dot.active { background: var(--accent-soft); color: var(--accent); }
+.mock-dot {
+  border: 1px solid var(--divider); border-radius: 999px; padding: 6px 12px;
+  background: var(--bg-primary); color: var(--text-secondary);
+  font-size: 11.5px; font-weight: 600; cursor: pointer;
+  transition: background 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease);
+}
+.mock-dot:hover { background: var(--bg-pressed); color: var(--text-primary); }
+.mock-dot.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 
 .apk-bottom-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start;
 }
 
-.step-num {
-  width: 24px; height: 24px; border-radius: 999px; flex-shrink: 0;
+.cap-ic {
+  width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
   background: var(--accent-soft); color: var(--accent);
-  display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  display: grid; place-items: center;
+}
+.cap-ic .ic { width: 18px; height: 18px; }
+
+.step-num {
+  width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
+  background: var(--accent-soft); color: var(--accent);
+  display: grid; place-items: center; font-size: 12.5px; font-weight: 700;
 }
 
 .hidden { display: none !important; }
 
 /* Mobile Breakpoint (< 768px) */
 @media (max-width: 767px) {
+  .apk-hero-card { padding: 22px 18px; }
   .apk-hero, .apk-bottom-grid { grid-template-columns: 1fr; }
   .apk-heading { font-size: 28px; }
   .side-rail { display: none; }
