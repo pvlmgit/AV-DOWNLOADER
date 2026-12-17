@@ -330,7 +330,7 @@ fun PvlmSettingsPage() {
             OneUIGroupCard {
                 OneUIRow(
                     title = "PVLM AV DOWNLOADER",
-                    subtitle = "Version ${BuildConfig.VERSION_NAME}",
+                    subtitle = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                     icon = {
                         Icon(
                             Icons.Outlined.Info,

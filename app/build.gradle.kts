@@ -86,7 +86,7 @@ android {
                 val baseAbiCode = abiCodes[name]
 
                 if (baseAbiCode != null) {
-                    output.versionCode.set(baseAbiCode + (output.versionCode.get() ?: 0))
+                    // Keep exact versionCode without ABI offset so remote update checks match accurately
                 }
             }
         }
