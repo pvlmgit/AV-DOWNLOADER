@@ -99,19 +99,21 @@ fun PvlmFilesPage() {
     val hPad = LocalPvlmLayoutPadding.current
 
     val filtered =
-        history.reversed().filter { info ->
-            val ext = File(info.videoPath).extension.uppercase()
-            val isAudio = ext in AUDIO_EXTS
-            when (filterTab) {
-                1 -> !isAudio
-                2 -> isAudio
-                else -> true
+        remember(history, filterTab) {
+            history.reversed().filter { info ->
+                val ext = File(info.videoPath).extension.uppercase()
+                val isAudio = ext in AUDIO_EXTS
+                when (filterTab) {
+                    1 -> !isAudio
+                    2 -> isAudio
+                    else -> true
+                }
             }
         }
-    val pageSize = 20
+    val pageSize = 10
     val totalPages = ((filtered.size + pageSize - 1) / pageSize).coerceAtLeast(1)
     val safePage = page.coerceIn(0, totalPages - 1)
-    val pageItems = filtered.drop(safePage * pageSize).take(pageSize)
+    val pageItems = remember(filtered, safePage) { filtered.drop(safePage * pageSize).take(pageSize) }
 
     LazyColumn(
         modifier =
@@ -169,7 +171,10 @@ fun PvlmFilesPage() {
                         color = bg,
                         modifier =
                             Modifier.clip(RoundedCornerShape(999.dp))
-                                .clickable { filterTab = idx },
+                                .clickable {
+                                    filterTab = idx
+                                    page = 0
+                                },
                     ) {
                         Text(
                             text = label,
@@ -212,21 +217,33 @@ fun PvlmFilesPage() {
                 }
             }
         } else {
-            item(key = "files_header") { OneUIGroupTitle("Downloaded (${filtered.size})") }
+            item(key = "files_header") {
+                OneUIGroupTitle(
+                    if (totalPages > 1) "Downloaded (${filtered.size}) · Page ${safePage + 1}/$totalPages"
+                    else "Downloaded (${filtered.size})"
+                )
+            }
             itemsIndexed(items = pageItems, key = { _, info -> info.id }) { index, info ->
-                val file = File(info.videoPath)
-                val ext = file.extension.uppercase().ifBlank { "MEDIA" }
-                val isAudio = ext in AUDIO_EXTS
-                val sizeText =
-                    if (file.exists()) Formatter.formatShortFileSize(context, file.length())
-                    else "Missing"
-                val dateText =
-                    if (file.exists()) {
-                        DateFormat.getDateInstance(DateFormat.MEDIUM)
-                            .format(Date(file.lastModified()))
-                    } else ""
-                val subtitle =
-                    listOfNotNull(ext, sizeText, dateText.ifBlank { null }).joinToString(" · ")
+                val meta =
+                    remember(info.id, info.videoPath) {
+                        val file = File(info.videoPath)
+                        val ext = file.extension.uppercase().ifBlank { "MEDIA" }
+                        val exists = file.exists()
+                        val sizeText =
+                            if (exists) Formatter.formatShortFileSize(context, file.length())
+                            else "Missing"
+                        val dateText =
+                            if (exists) {
+                                DateFormat.getDateInstance(DateFormat.MEDIUM)
+                                    .format(Date(file.lastModified()))
+                            } else ""
+                        Triple(
+                            ext in AUDIO_EXTS,
+                            info.videoTitle.ifBlank { file.name },
+                            listOfNotNull(ext, sizeText, dateText.ifBlank { null }).joinToString(" · "),
+                        )
+                    }
+                val (isAudio, displayTitle, subtitle) = meta
                 val shape = oneUILazyItemShape(index, pageItems.lastIndex)
 
                 Box(
@@ -236,7 +253,7 @@ fun PvlmFilesPage() {
                             .background(MaterialTheme.colorScheme.surface)
                 ) {
                     OneUIRow(
-                        title = info.videoTitle.ifBlank { file.name },
+                        title = displayTitle,
                         subtitle = subtitle,
                         icon = {
                             Icon(

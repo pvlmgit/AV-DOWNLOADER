@@ -14,14 +14,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import androidx.core.content.getSystemService
-import com.google.android.material.color.DynamicColors
 import com.pvlm.av.downloader.download.DownloaderV2
 import com.pvlm.av.downloader.download.DownloaderV2Impl
-import com.pvlm.av.downloader.ui.page.download.HomePageViewModel
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.page.settings.directory.Directory
-import com.pvlm.av.downloader.ui.page.settings.network.CookiesViewModel
-import com.pvlm.av.downloader.ui.page.videolist.VideoListViewModel
 import com.pvlm.av.downloader.util.AUDIO_DIRECTORY
 import com.pvlm.av.downloader.util.COMMAND_DIRECTORY
 import com.pvlm.av.downloader.util.DownloadUtil
@@ -39,7 +35,6 @@ import com.pvlm.av.downloader.util.UpdateUtil
 import com.pvlm.av.downloader.util.VIDEO_DIRECTORY
 import com.pvlm.av.downloader.util.YT_DLP_VERSION
 import com.tencent.mmkv.MMKV
-import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import java.io.File
@@ -60,15 +55,12 @@ class App : Application() {
         MMKV.initialize(this)
 
         startKoin {
-            androidLogger()
+            if (BuildConfig.DEBUG) androidLogger()
             androidContext(this@App)
             modules(
                 module {
                     single<DownloaderV2> { DownloaderV2Impl(androidContext()) }
                     viewModel { DownloadDialogViewModel(downloader = get()) }
-                    viewModel { HomePageViewModel() }
-                    viewModel { CookiesViewModel() }
-                    viewModel { VideoListViewModel() }
                 }
             )
         }
@@ -81,7 +73,6 @@ class App : Application() {
                 else getPackageInfo(packageName, 0)
             }
         applicationScope = CoroutineScope(SupervisorJob())
-        DynamicColors.applyToActivitiesIfAvailable(this)
 
         clipboard = getSystemService()!!
         connectivityManager = getSystemService()!!
@@ -90,7 +81,6 @@ class App : Application() {
             try {
                 YoutubeDL.init(this@App)
                 FFmpeg.init(this@App)
-                Aria2c.init(this@App)
                 DownloadUtil.getCookiesContentFromDatabase().getOrNull()?.let {
                     FileUtil.writeContentToFile(it, getCookiesFile())
                 }

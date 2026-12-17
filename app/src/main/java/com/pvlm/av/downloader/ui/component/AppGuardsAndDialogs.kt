@@ -29,8 +29,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Shield
@@ -472,6 +474,7 @@ fun FeedbackRatingDialog(onDismiss: () -> Unit) {
 fun DonateDialog(onDismiss: () -> Unit) {
     val extras = LocalOneUIExtras.current
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = GCash, 1 = PayPal, 2 = RCBC
+    var showFullscreenQr by remember { mutableStateOf(false) }
     val tabs =
         listOf(
             "GCash" to R.drawable.qr_gcash,
@@ -555,11 +558,15 @@ fun DonateDialog(onDismiss: () -> Unit) {
                     }
                 }
 
-                // Large pure white scan-safe QR frame
+                // Large pure white scan-safe QR frame (tap for fullscreen)
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = Color.White,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable { showFullscreenQr = true },
                 ) {
                     Image(
                         painter = painterResource(id = tabs[selectedTab].second),
@@ -570,14 +577,113 @@ fun DonateDialog(onDismiss: () -> Unit) {
                 }
 
                 Text(
-                    text = tabs[selectedTab].first,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    text = "${tabs[selectedTab].first} · Tap QR for fullscreen",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                TextButton(onClick = onDismiss) {
-                    Text("Close", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { showFullscreenQr = true },
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            Icons.Outlined.Fullscreen,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Fullscreen",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Button(
+                        onClick = onDismiss,
+                        shape = CircleShape,
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = Color.White,
+                            ),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Close", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showFullscreenQr) {
+        Dialog(
+            onDismissRequest = { showFullscreenQr = false },
+            properties =
+                DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false,
+                ),
+        ) {
+            Box(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .background(Color.White)
+                        .clickable { showFullscreenQr = false }
+                        .statusBarsPadding()
+                        .padding(16.dp),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = tabs[selectedTab].first,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF111111),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Image(
+                        painter = painterResource(id = tabs[selectedTab].second),
+                        contentDescription = "${tabs[selectedTab].first} QR Fullscreen",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = "Tap anywhere to close",
+                        fontSize = 13.sp,
+                        color = Color(0xFF666666),
+                    )
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFF0F0F0),
+                    modifier =
+                        Modifier.align(Alignment.TopEnd)
+                            .padding(top = 8.dp, end = 4.dp)
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .clickable { showFullscreenQr = false },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = "Close fullscreen",
+                            tint = Color(0xFF111111),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 }
             }
         }
