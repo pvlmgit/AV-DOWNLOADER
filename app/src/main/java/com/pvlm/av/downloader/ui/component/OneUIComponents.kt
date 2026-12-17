@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -374,16 +375,16 @@ fun OneUIFloatingTabBar(
             modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 52.dp, vertical = 14.dp)
-                .height(62.dp)
+                .padding(horizontal = 48.dp, vertical = 14.dp)
+                .height(68.dp)
                 .shadow(8.dp, RoundedCornerShape(999.dp), clip = false)
                 .clip(RoundedCornerShape(999.dp))
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
                 .border(1.dp, extras.glassBorder, RoundedCornerShape(999.dp))
     ) {
         Row(
-            modifier = Modifier.matchParentSize().padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier.matchParentSize().padding(horizontal = 5.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { item ->
@@ -406,12 +407,12 @@ fun OneUIFloatingTabBar(
                 Column(
                     modifier =
                         Modifier.weight(1f)
+                            .fillMaxHeight()
                             .clip(RoundedCornerShape(999.dp))
                             .background(pillBg)
-                            .clickable { onSelect(item.route) }
-                            .padding(vertical = 7.dp),
+                            .clickable { onSelect(item.route) },
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.Center,
                 ) {
                     Box(contentAlignment = Alignment.TopEnd) {
                         Icon(

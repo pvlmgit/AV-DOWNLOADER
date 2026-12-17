@@ -4,13 +4,15 @@ const IS_LOCAL = location.hostname === "localhost" || location.hostname === "127
 const DEFAULT_API_BASE = IS_LOCAL ? `http://${location.hostname}:8095` : "https://avdl-api.pvlm.site";
 
 const ACCENTS = [
+  { name: "Rose Pink", dark: "#F43F5E", light: "#E11D48", darkSoft: "#3A1822", lightSoft: "#FFE4E6" },
   { name: "Cobalt Blue", dark: "#42A5F5", light: "#1976D2", darkSoft: "#1A2C3D", lightSoft: "#E3F0FD" },
   { name: "Emerald", dark: "#10B981", light: "#059669", darkSoft: "#112E26", lightSoft: "#D1FAE5" },
   { name: "Violet", dark: "#8B5CF6", light: "#7C3AED", darkSoft: "#271E42", lightSoft: "#EDE9FE" },
-  { name: "Rose", dark: "#F43F5E", light: "#E11D48", darkSoft: "#3A1822", lightSoft: "#FFE4E6" },
   { name: "Amber", dark: "#F59E0B", light: "#D97706", darkSoft: "#382912", lightSoft: "#FEF3C7" },
   { name: "Cyan", dark: "#06B6D4", light: "#0891B2", darkSoft: "#102E36", lightSoft: "#CFFAFE" },
 ];
+
+const CHEV_RIGHT_SVG = `<svg class="ic chev-ic" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>`;
 
 const SUN_SVG = `<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>`;
 const MOON_SVG = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
@@ -292,10 +294,63 @@ function openPlaylistModal(data) {
   $("pl-all").onclick = () => document.querySelectorAll(".pl-chk").forEach((c) => (c.checked = true));
   $("pl-none").onclick = () => document.querySelectorAll(".pl-chk").forEach((c) => (c.checked = false));
   $("pl-close").onclick = closeModal;
-  $("pl-go").onclick = () => {
+  $("pl-go").onclick = async () => {
     const picked = [...document.querySelectorAll(".pl-chk:checked")].map((c) => entries[Number(c.dataset.idx)]);
+    if (!picked.length) {
+      setStatus("Select at least one item.", "error");
+      return;
+    }
     closeModal();
-    picked.forEach((item, idx) => setTimeout(() => triggerDownload(item.url, item.title), idx * 900));
+    let okCount = 0;
+    let canceled = false;
+    $("btn-download").disabled = true;
+    for (let i = 0; i < picked.length; i++) {
+      const entry = picked[i];
+      const base = getApiBase();
+      const qItem = { id: Date.now() + i, title: entry.title, mode: state.mode, status: "Downloading" };
+      state.queue.unshift(qItem);
+      renderQueue();
+      activeAbort = new AbortController();
+      showProgressPopup(
+        `Playlist (${i + 1} of ${picked.length})`,
+        entry.title
+      );
+      try {
+        const res = await fetch(`${base}/api/prepare`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: entry.url, mode: state.mode, quality: state.quality, format_id: null }),
+          signal: activeAbort.signal,
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || !d.token) throw new Error(d.detail || `Server error (${res.status})`);
+        const a = document.createElement("a");
+        a.href = `${base}/api/file/${d.token}`;
+        a.download = d.filename || "";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        qItem.title = d.filename || qItem.title;
+        qItem.status = "Completed";
+        okCount++;
+        renderQueue();
+      } catch (err) {
+        if (err.name === "AbortError") {
+          qItem.status = "Canceled";
+          renderQueue();
+          canceled = true;
+          break;
+        }
+        qItem.status = `Failed: ${err.message}`;
+        renderQueue();
+      }
+    }
+    activeAbort = null;
+    $("btn-download").disabled = false;
+    hideProgressPopup(!canceled && okCount > 0);
+    if (canceled) setStatus(`Canceled (${okCount}/${picked.length} saved).`);
+    else if (okCount > 0) setStatus(`Saved ${okCount} of ${picked.length} playlist items.`, "success");
+    else setStatus("Playlist download failed.", "error");
   };
 }
 
@@ -313,7 +368,7 @@ function openFormatsModal(data) {
             <div class="row-title">${f.isAudioOnly ? "Audio" : `${f.height || "Video"}p`} · ${escapeHtml(f.ext.toUpperCase())}</div>
             <div class="row-sub">${escapeHtml(f.note || f.id)}</div>
           </div>
-          <span class="chev">›</span>
+          ${CHEV_RIGHT_SVG}
         </button>`
         )
         .join("")}

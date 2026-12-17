@@ -22,10 +22,10 @@ data class AccentPreset(
 
 val PvlmAccentPresets =
     listOf(
+        AccentPreset("Rose", Color(0xFFF43F5E), Color(0xFFE11D48), Color(0xFF3A1822), Color(0xFFFFE4E6)),
         AccentPreset("Cobalt", Color(0xFF2F80ED), Color(0xFF1B6EF3), Color(0xFF1A2C3D), Color(0xFFE3F0FD)),
         AccentPreset("Emerald", Color(0xFF10B981), Color(0xFF059669), Color(0xFF112E26), Color(0xFFD1FAE5)),
         AccentPreset("Violet", Color(0xFF8B5CF6), Color(0xFF7C3AED), Color(0xFF271E42), Color(0xFFEDE9FE)),
-        AccentPreset("Rose", Color(0xFFF43F5E), Color(0xFFE11D48), Color(0xFF3A1822), Color(0xFFFFE4E6)),
         AccentPreset("Amber", Color(0xFFF59E0B), Color(0xFFD97706), Color(0xFF382912), Color(0xFFFEF3C7)),
         AccentPreset("Cyan", Color(0xFF06B6D4), Color(0xFF0891B2), Color(0xFF102E36), Color(0xFFCFFAFE)),
     )
