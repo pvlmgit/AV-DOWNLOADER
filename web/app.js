@@ -395,11 +395,13 @@ async function scanInfo(url, forcePlaylist) {
   }
 }
 
+let modalLocked = false;
 function openModal(html) {
   $("modal-content").innerHTML = html;
   $("modal-backdrop").classList.remove("hidden");
 }
 function closeModal() {
+  if (modalLocked) return;
   $("modal-backdrop").classList.add("hidden");
 }
 
@@ -683,34 +685,27 @@ window.addEventListener("message", (e) => {
   }
 });
 
-const initialUrlParam = new URLSearchParams(location.search).get("url");
-if (initialUrlParam) {
-  try {
-    history.replaceState(null, "", "/");
-  } catch {}
-  handleExternalAutoFormats(initialUrlParam);
-} else if (!sessionStorage.getItem("avdl_pause_seen")) {
-  sessionStorage.setItem("avdl_pause_seen", "1");
+const SITE_PAUSED = true;
+if (SITE_PAUSED) {
+  modalLocked = true;
+  $("modal-backdrop").style.backdropFilter = "blur(12px)";
+  $("modal-backdrop").style.webkitBackdropFilter = "blur(12px)";
+  $("modal-backdrop").style.background = "rgba(0, 0, 0, 0.82)";
   openModal(`
-    <div style="text-align:center;">
-      <div class="prog-ring" style="margin-bottom:12px;">
-        <svg class="ic" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/></svg>
+    <div style="text-align:center;padding:8px 4px;">
+      <div class="prog-ring" style="margin-bottom:14px;">
+        <svg class="ic" viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/></svg>
       </div>
-      <h3 style="margin:0 0 6px;font-size:19px;">Development Paused</h3>
-      <p class="caption" style="margin:0 0 18px;font-size:13.5px;line-height:1.55;">
-        Web server upgrades are temporarily paused. Some web downloads may be unavailable right now. For full, uninterrupted YouTube &amp; playlist downloads, use the Android App.
+      <h3 style="margin:0 0 8px;font-size:21px;">Development Paused</h3>
+      <p class="caption" style="margin:0 0 18px;font-size:14px;line-height:1.55;">
+        AV DOWNLOADER Web is temporarily paused while development and server upgrades are on hold. Please check back later.
       </p>
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        <button id="pause-apk" class="btn-primary" type="button">Get Android App</button>
-        <button id="pause-close" class="btn-secondary" type="button">Continue to Web</button>
-      </div>
+      <a class="btn-primary" href="https://github.com/pvlmgit/AV-DOWNLOADER/releases/latest" target="_blank" rel="noopener" style="text-decoration:none;width:100%;">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 19h16"/></svg>
+        <span>Download Android App</span>
+      </a>
     </div>
   `);
-  $("pause-apk").onclick = () => {
-    closeModal();
-    switchTab("apk");
-  };
-  $("pause-close").onclick = closeModal;
 }
 
 $("accent-dots").innerHTML = ACCENTS.map(
