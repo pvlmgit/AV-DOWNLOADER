@@ -27,8 +27,9 @@ app.add_middleware(
     expose_headers=["Content-Disposition"],
 )
 
-# Optional cookies file from Render env var (base64-encoded Netscape cookies.txt)
+# Optional cookies file & residential proxy from Render env vars
 COOKIES_PATH = "/tmp/pvlm_cookies.txt"
+PROXY_URL = (os.environ.get("PROXY_URL") or "").strip()
 if os.environ.get("YOUTUBE_COOKIES_B64"):
     try:
         Path(COOKIES_PATH).write_bytes(base64.b64decode(os.environ["YOUTUBE_COOKIES_B64"]))
@@ -79,6 +80,8 @@ def base_ytdlp_args(extra_client: Optional[str] = None, use_cookies: bool = True
         "--retries",
         "1",
     ]
+    if PROXY_URL:
+        args += ["--proxy", PROXY_URL]
     ff = find_ffmpeg()
     if ff:
         args += ["--ffmpeg-location", ff]
@@ -96,6 +99,7 @@ def health():
         "ok": True,
         "service": "AV DOWNLOADER API",
         "cookies_loaded": Path(COOKIES_PATH).exists(),
+        "proxy_loaded": bool(PROXY_URL),
     }
 
 
