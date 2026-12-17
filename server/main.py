@@ -66,13 +66,15 @@ def find_ffmpeg() -> Optional[str]:
         return None
 
 
-def base_ytdlp_args() -> list[str]:
+def base_ytdlp_args(extra_client: Optional[str] = None) -> list[str]:
     args = ["yt-dlp", "--no-warnings"]
     if shutil.which("node"):
         args += ["--js-runtimes", "node"]
     ff = find_ffmpeg()
     if ff:
         args += ["--ffmpeg-location", ff]
+    if extra_client:
+        args += ["--extractor-args", f"youtube:player_client={extra_client}"]
     if Path(COOKIES_PATH).exists():
         args += ["--cookies", COOKIES_PATH]
     return args
@@ -92,22 +94,23 @@ def get_info(req: InfoRequest):
 
     want_playlist = req.playlist or is_playlist_url(url)
     target_url = url if want_playlist else normalize_single_url(url)
-    cmd = base_ytdlp_args() + ["--dump-single-json"]
-    if want_playlist:
-        cmd += ["--yes-playlist", "--flat-playlist"]
-    else:
-        cmd += ["--no-playlist"]
-    cmd.append(target_url)
+    extra_flags = ["--yes-playlist", "--flat-playlist"] if want_playlist else ["--no-playlist"]
 
-    proc = subprocess.run(
-        cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60
-    )
-    if proc.returncode != 0 or not proc.stdout.strip():
-        lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
-        raise HTTPException(
-            status_code=400,
-            detail=(lines[-1] if lines else "Failed to extract media info"),
+    proc = None
+    for client in (None, "mweb,tv_embedded", "web_embedded,ios"):
+        cmd = base_ytdlp_args(client) + ["--dump-single-json"] + extra_flags + [target_url]
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60
         )
+        if proc.returncode == 0 and proc.stdout.strip():
+            break
+
+    if not proc or proc.returncode != 0 or not proc.stdout.strip():
+        lines = [l for l in ((proc.stderr if proc else "") or "").splitlines() if l.strip()]
+        msg = lines[-1] if lines else "Failed to extract media info"
+        if "player response" in msg.lower() or "sign in" in msg.lower():
+            msg = "YouTube blocked the cloud server IP. Add YOUTUBE_COOKIES_B64 in Render Env Vars (or use the Android app)."
+        raise HTTPException(status_code=400, detail=msg)
 
     data = json.loads(proc.stdout)
     if data.get("_type") == "playlist" and data.get("entries"):
@@ -187,8 +190,8 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
     tmp_dir = tempfile.mkdtemp(prefix="pvlm_")
     out_tpl = os.path.join(tmp_dir, "%(title).120s.%(ext)s")
 
-    def build_cmd(fallback: bool = False):
-        cmd = base_ytdlp_args() + ["--no-playlist", "-o", out_tpl]
+    def build_cmd(fallback: bool = False, extra_client: Optional[str] = None):
+        cmd = base_ytdlp_args(extra_client) + ["--no-playlist", "-o", out_tpl]
         if fallback:
             cmd += ["-f", "ba/b" if mode == "audio" else "bv*+ba/b"]
         elif format_id:
@@ -230,22 +233,25 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
             pass
 
     proc = subprocess.run(
-        build_cmd(False), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
+        build_cmd(False, None), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
     )
     if proc.returncode != 0:
         proc = subprocess.run(
-            build_cmd(False), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
+            build_cmd(False, "mweb,tv_embedded"), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
         )
     if proc.returncode != 0:
         proc = subprocess.run(
-            build_cmd(True), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
+            build_cmd(True, "web_embedded,ios"), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
         )
 
     files = [p for p in Path(tmp_dir).glob("*") if p.is_file() and not p.name.endswith(".part")]
     if proc.returncode != 0 or not files:
         lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
         cleanup_dir(tmp_dir)
-        raise HTTPException(status_code=500, detail=(lines[-1] if lines else "Download failed"))
+        msg = lines[-1] if lines else "Download failed"
+        if "player response" in msg.lower() or "sign in" in msg.lower():
+            msg = "YouTube blocked the cloud server IP. Add YOUTUBE_COOKIES_B64 in Render Env Vars (or use the Android app)."
+        raise HTTPException(status_code=500, detail=msg)
 
     target = files[0]
     return tmp_dir, str(target), safe_filename(target.name)
