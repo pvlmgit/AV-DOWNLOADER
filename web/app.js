@@ -138,24 +138,65 @@ function getApiBase() {
   return (state.apiBase || DEFAULT_API_BASE).replace(/\/+$/, "");
 }
 
+let activeAbort = null;
+let progInterval = null;
+
+function showProgressPopup(title, stepText) {
+  clearInterval(progInterval);
+  let pct = 12;
+  $("prog-title").textContent = title;
+  $("prog-step").textContent = stepText;
+  $("prog-fill").style.width = `${pct}%`;
+  $("prog-pct").textContent = `${pct}%`;
+  $("progress-backdrop").classList.remove("hidden");
+
+  progInterval = setInterval(() => {
+    pct = pct < 55 ? pct + 7 : pct < 85 ? pct + 3 : pct < 94 ? pct + 1 : 94;
+    $("prog-fill").style.width = `${pct}%`;
+    $("prog-pct").textContent = `${pct}%`;
+    if (pct >= 45 && pct < 80) $("prog-step").textContent = "Downloading & converting media...";
+    else if (pct >= 80) $("prog-step").textContent = "Finalizing file for your browser...";
+  }, 900);
+}
+
+function hideProgressPopup(complete = false) {
+  clearInterval(progInterval);
+  if (complete) {
+    $("prog-fill").style.width = "100%";
+    $("prog-pct").textContent = "100%";
+    $("prog-step").textContent = "Ready! Starting browser save...";
+    setTimeout(() => $("progress-backdrop").classList.add("hidden"), 350);
+  } else {
+    $("progress-backdrop").classList.add("hidden");
+  }
+}
+
 async function triggerDownload(url, title, mode = state.mode, quality = state.quality, formatId = "") {
   const base = getApiBase();
-  const item = { id: Date.now() + Math.random(), title: title || url, mode, status: "Preparing" };
+  const item = { id: Date.now() + Math.random(), title: title || url, mode, status: "Downloading" };
   state.queue.unshift(item);
   renderQueue();
-  setStatus(`Preparing ${mode.toUpperCase()}... please wait.`, false, true);
   $("btn-download").disabled = true;
+
+  activeAbort = new AbortController();
+  showProgressPopup(
+    mode === "audio" ? "Extracting MP3 Audio" : "Downloading MP4 Video",
+    "Connecting to media source..."
+  );
 
   try {
     const res = await fetch(`${base}/api/prepare`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url, mode, quality, format_id: formatId || null }),
+      signal: activeAbort.signal,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.token) {
       throw new Error(data.detail || `Server error (${res.status})`);
     }
+    hideProgressPopup(true);
+
     const a = document.createElement("a");
     a.href = `${base}/api/file/${data.token}`;
     a.download = data.filename || "";
@@ -169,33 +210,44 @@ async function triggerDownload(url, title, mode = state.mode, quality = state.qu
     renderQueue();
     setStatus(`Saved: ${item.title}${mb}`);
   } catch (err) {
-    item.status = `Failed: ${err.message}`;
+    hideProgressPopup(false);
+    const canceled = err.name === "AbortError";
+    item.status = canceled ? "Canceled" : `Failed: ${err.message}`;
     renderQueue();
-    setStatus(`Download failed: ${err.message}`, true);
+    setStatus(canceled ? "Download canceled." : `Download failed: ${err.message}`, !canceled);
   } finally {
+    activeAbort = null;
     $("btn-download").disabled = false;
   }
 }
 
 async function scanInfo(url, forcePlaylist) {
   const base = getApiBase();
-  setStatus(forcePlaylist ? "Scanning playlist..." : "Inspecting available formats...", false, true);
   $("btn-download").disabled = true;
   $("btn-formats").disabled = true;
+  activeAbort = new AbortController();
+  showProgressPopup(
+    forcePlaylist ? "Scanning Playlist" : "Loading Formats",
+    forcePlaylist ? "Fetching playlist items..." : "Inspecting available streams..."
+  );
   try {
     const res = await fetch(`${base}/api/info`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url, playlist: forcePlaylist }),
+      signal: activeAbort.signal,
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Extraction failed");
-    setStatus("");
+    hideProgressPopup(false);
     if (data.type === "playlist") openPlaylistModal(data);
     else openFormatsModal(data);
   } catch (err) {
-    setStatus(err.message || "Request failed", true);
+    hideProgressPopup(false);
+    const canceled = err.name === "AbortError";
+    setStatus(canceled ? "Canceled." : (err.message || "Request failed"), !canceled);
   } finally {
+    activeAbort = null;
     $("btn-download").disabled = false;
     $("btn-formats").disabled = false;
   }
@@ -444,6 +496,19 @@ $("btn-save-api").onclick = () => {
 $("btn-open-donate").onclick = openDonateModal;
 $("btn-open-feedback").onclick = openFeedbackModal;
 $("toast").onclick = () => setStatus("");
+$("btn-prog-cancel").onclick = () => {
+  if (activeAbort) activeAbort.abort();
+  hideProgressPopup(false);
+};
 $("modal-backdrop").onclick = (e) => {
   if (e.target === $("modal-backdrop")) closeModal();
 };
+
+// Interactive Mobile Phone Frame Mockup Switcher (APK page)
+document.querySelectorAll(".mock-dot").forEach((btn) => {
+  btn.onclick = () => {
+    const idx = btn.dataset.go;
+    document.querySelectorAll(".mock-dot").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".mock-screen").forEach((s) => s.classList.toggle("active", s.dataset.mock === idx));
+  };
+});
