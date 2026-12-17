@@ -80,8 +80,10 @@ import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
 import com.pvlm.av.downloader.ui.component.OneUIRow
+import com.pvlm.av.downloader.ui.component.iosRubberBand
 import com.pvlm.av.downloader.ui.component.showDownloadPopupNotification
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
+import com.pvlm.av.downloader.ui.theme.LocalPvlmLayoutPadding
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.FormatPage
@@ -186,9 +188,10 @@ fun PvlmDownloadPage(
                 .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
     ) {
+        val hPad = LocalPvlmLayoutPadding.current
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxSize().iosRubberBand(),
+            contentPadding = PaddingValues(horizontal = hPad, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // One UI 9.5 Header (32sp / 700 / -0.5sp)
@@ -368,7 +371,7 @@ fun PvlmDownloadPage(
                             }
                         }
 
-                        // Playlist Checkbox + Scan Playlist Row
+                        // Playlist Checkbox + Scan Button Row (always fits cleanly)
                         Row(
                             modifier =
                                 Modifier.fillMaxWidth()
@@ -376,9 +379,12 @@ fun PvlmDownloadPage(
                                     .clickable { isPlaylistMode = !isPlaylistMode }
                                     .padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Checkbox(
                                     checked = isPlaylistMode,
                                     onCheckedChange = { isPlaylistMode = it },
@@ -387,18 +393,22 @@ fun PvlmDownloadPage(
                                             checkedColor = MaterialTheme.colorScheme.primary
                                         ),
                                 )
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "Playlist mode",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Text(
                                         text =
-                                            if (isPlaylistUrl) "Playlist detected · tap Scan to select items"
-                                            else "Scan & select multiple videos",
+                                            if (isPlaylistUrl) "Playlist detected"
+                                            else "Scan & pick multiple",
                                         fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         color =
                                             if (isPlaylistUrl) MaterialTheme.colorScheme.primary
                                             else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -431,6 +441,7 @@ fun PvlmDownloadPage(
                                         text = "Scan",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
                                 }

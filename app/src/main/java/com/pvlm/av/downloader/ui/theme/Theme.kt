@@ -14,7 +14,9 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextDirection
 import com.google.android.material.color.MaterialColors
@@ -137,8 +139,22 @@ fun SealTheme(
         }
     }
 
-    val colorScheme = if (darkTheme) OneUIDarkColors else OneUILightColors
-    val extras = if (darkTheme) ExtrasDark else ExtrasLight
+    val accent = PvlmUiPrefs.currentAccent
+    val colorScheme =
+        (if (darkTheme) OneUIDarkColors else OneUILightColors).copy(
+            primary = if (darkTheme) accent.darkColor else accent.lightColor,
+            primaryContainer = if (darkTheme) accent.darkSoft else accent.lightSoft,
+        )
+    val extras =
+        (if (darkTheme) ExtrasDark else ExtrasLight).copy(
+            accentSoft = if (darkTheme) accent.darkSoft else accent.lightSoft
+        )
+    val baseDensity = LocalDensity.current
+    val scaledDensity =
+        Density(
+            density = baseDensity.density,
+            fontScale = baseDensity.fontScale * PvlmUiPrefs.fontScale,
+        )
 
     val textStyle =
         LocalTextStyle.current.copy(
@@ -151,6 +167,8 @@ fun SealTheme(
     CompositionLocalProvider(
         LocalFixedColorRoles provides FixedColorRoles.fromTonalPalettes(tonalPalettes),
         LocalOneUIExtras provides extras,
+        LocalDensity provides scaledDensity,
+        LocalPvlmLayoutPadding provides PvlmUiPrefs.horizontalPadding,
         LocalTextStyle provides textStyle,
     ) {
         MaterialTheme(

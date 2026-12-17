@@ -49,9 +49,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
+import com.pvlm.av.downloader.ui.component.OneUIPaginationBar
 import com.pvlm.av.downloader.ui.component.OneUIRow
+import com.pvlm.av.downloader.ui.component.iosRubberBand
 import com.pvlm.av.downloader.ui.component.oneUILazyItemShape
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
+import com.pvlm.av.downloader.ui.theme.LocalPvlmLayoutPadding
 import com.pvlm.av.downloader.util.DatabaseUtil
 import com.pvlm.av.downloader.util.FileUtil
 import com.pvlm.av.downloader.util.makeToast
@@ -70,6 +73,8 @@ fun PvlmFilesPage() {
     val extras = LocalOneUIExtras.current
     val history by DatabaseUtil.getDownloadHistoryFlow().collectAsStateWithLifecycle(emptyList())
     var filterTab by rememberSaveable { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    val hPad = LocalPvlmLayoutPadding.current
 
     val filtered =
         history.reversed().filter { info ->
@@ -81,13 +86,18 @@ fun PvlmFilesPage() {
                 else -> true
             }
         }
+    val pageSize = 20
+    val totalPages = ((filtered.size + pageSize - 1) / pageSize).coerceAtLeast(1)
+    val safePage = page.coerceIn(0, totalPages - 1)
+    val pageItems = filtered.drop(safePage * pageSize).take(pageSize)
 
     LazyColumn(
         modifier =
             Modifier.fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .statusBarsPadding(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                .statusBarsPadding()
+                .iosRubberBand(),
+        contentPadding = PaddingValues(horizontal = hPad, vertical = 12.dp),
     ) {
         item {
             Column(modifier = Modifier.padding(bottom = 14.dp)) {
@@ -180,8 +190,8 @@ fun PvlmFilesPage() {
                 }
             }
         } else {
-            item(key = "files_header") { OneUIGroupTitle("Downloaded") }
-            itemsIndexed(items = filtered, key = { _, info -> info.id }) { index, info ->
+            item(key = "files_header") { OneUIGroupTitle("Downloaded (${filtered.size})") }
+            itemsIndexed(items = pageItems, key = { _, info -> info.id }) { index, info ->
                 val file = File(info.videoPath)
                 val ext = file.extension.uppercase().ifBlank { "MEDIA" }
                 val isAudio = ext in AUDIO_EXTS
@@ -195,7 +205,7 @@ fun PvlmFilesPage() {
                     } else ""
                 val subtitle =
                     listOfNotNull(ext, sizeText, dateText.ifBlank { null }).joinToString(" · ")
-                val shape = oneUILazyItemShape(index, filtered.lastIndex)
+                val shape = oneUILazyItemShape(index, pageItems.lastIndex)
 
                 Box(
                     modifier =
@@ -215,7 +225,7 @@ fun PvlmFilesPage() {
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         },
-                        isLast = index == filtered.lastIndex,
+                        isLast = index == pageItems.lastIndex,
                         onClick = {
                             FileUtil.openFile(info.videoPath) {
                                 context.makeToast("File not found")
@@ -262,6 +272,14 @@ fun PvlmFilesPage() {
                         },
                     )
                 }
+            }
+            item(key = "files_pager") {
+                OneUIPaginationBar(
+                    currentPage = safePage,
+                    totalPages = totalPages,
+                    onPrev = { page = (safePage - 1).coerceAtLeast(0) },
+                    onNext = { page = (safePage + 1).coerceAtMost(totalPages - 1) },
+                )
             }
         }
     }

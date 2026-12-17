@@ -8,15 +8,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Queue
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Queue
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.Lifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -34,6 +35,7 @@ import org.koin.compose.koinInject
 private val OneUiTabs =
     listOf(
         OneUITabItem(Route.HOME, "Downloads", Icons.Outlined.Download, Icons.Filled.Download),
+        OneUITabItem(Route.TASK_LIST, "Queue", Icons.Outlined.Queue, Icons.Filled.Queue),
         OneUITabItem(Route.DOWNLOADS, "Files", Icons.Outlined.Folder, Icons.Filled.Folder),
         OneUITabItem(Route.SETTINGS_PAGE, "Settings", Icons.Outlined.Settings, Icons.Filled.Settings),
     )
@@ -46,12 +48,6 @@ fun AppEntry(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Route.HOME
-
-    val onNavigateBack: () -> Unit = {
-        if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
-            navController.popBackStack()
-        }
-    }
 
     val navigateToTab: (String) -> Unit = { route ->
         if (currentRoute != route) {
@@ -70,35 +66,34 @@ fun AppEntry(
         }
 
     PermissionGate {
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            NavHost(navController = navController, startDestination = Route.HOME) {
-                animatedComposable(Route.HOME) {
-                    PvlmDownloadPage(
-                        dialogViewModel = dialogViewModel,
-                        onSeeAllFiles = { navigateToTab(Route.DOWNLOADS) },
-                        downloader = downloader,
-                    )
+        Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                NavHost(navController = navController, startDestination = Route.HOME) {
+                    animatedComposable(Route.HOME) {
+                        PvlmDownloadPage(
+                            dialogViewModel = dialogViewModel,
+                            onSeeAllFiles = { navigateToTab(Route.DOWNLOADS) },
+                            downloader = downloader,
+                        )
+                    }
+                    animatedComposable(Route.TASK_LIST) { PvlmQueuePage(downloader = downloader) }
+                    animatedComposable(Route.DOWNLOADS) { PvlmFilesPage() }
+                    animatedComposable(Route.SETTINGS_PAGE) { PvlmSettingsPage() }
                 }
-                animatedComposable(Route.DOWNLOADS) { PvlmFilesPage() }
-                animatedComposable(Route.SETTINGS_PAGE) {
-                    PvlmSettingsPage()
-                }
+                YtdlpUpdater()
             }
-            YtdlpUpdater()
-        }
 
-        if (!hasActiveDownloads) {
-            AdBanner(applyNavBarsPadding = false)
-        }
+            if (!hasActiveDownloads) {
+                AdBanner(applyNavBarsPadding = false)
+            }
 
-        if (currentRoute in OneUiTabs.map { it.route }) {
-            OneUIFloatingTabBar(
-                items = OneUiTabs,
-                currentRoute = currentRoute,
-                onSelect = navigateToTab,
-            )
+            if (currentRoute in OneUiTabs.map { it.route }) {
+                OneUIFloatingTabBar(
+                    items = OneUiTabs,
+                    currentRoute = currentRoute,
+                    onSelect = navigateToTab,
+                )
+            }
         }
-    }
     }
 }

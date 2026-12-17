@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,10 +54,13 @@ import com.pvlm.av.downloader.download.DownloaderV2
 import com.pvlm.av.downloader.download.TaskFactory
 import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
+import com.pvlm.av.downloader.ui.component.OneUIPaginationBar
 import com.pvlm.av.downloader.ui.component.OneUIRow
+import com.pvlm.av.downloader.ui.component.iosRubberBand
 import com.pvlm.av.downloader.ui.component.oneUILazyItemShape
 import com.pvlm.av.downloader.ui.component.showDownloadPopupNotification
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
+import com.pvlm.av.downloader.ui.theme.LocalPvlmLayoutPadding
 import com.pvlm.av.downloader.util.CONVERT_MP3
 import com.pvlm.av.downloader.util.DownloadUtil
 import com.pvlm.av.downloader.util.FORMAT_COMPATIBILITY
@@ -76,6 +80,13 @@ fun PvlmPlaylistPage(
     val entries = result.entries.orEmpty()
     var selectedSet by remember(result) { mutableStateOf((1..entries.size).toSet()) }
     var isAudio by rememberSaveable { mutableStateOf(defaultAudio) }
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    val hPad = LocalPvlmLayoutPadding.current
+    val pageSize = 25
+    val totalPages = ((entries.size + pageSize - 1) / pageSize).coerceAtLeast(1)
+    val safePage = page.coerceIn(0, totalPages - 1)
+    val startIdx = safePage * pageSize
+    val pageEntries = entries.drop(startIdx).take(pageSize)
 
     fun formatDuration(seconds: Double?): String? {
         val s = seconds?.toInt()?.takeIf { it > 0 } ?: return null
@@ -147,19 +158,19 @@ fun PvlmPlaylistPage(
             )
         }
 
-        // 100% Lazy One UI 9.5 List (smooth even for 500+ items)
+        // 100% Lazy + Paginated One UI 9.5 List with iOS rubber-band bounce
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().iosRubberBand(),
+            contentPadding = PaddingValues(horizontal = hPad, vertical = 12.dp),
         ) {
             item(key = "pl_header") { OneUIGroupTitle("Tracks (${entries.size})") }
             itemsIndexed(
-                items = entries,
-                key = { idx, e -> "${idx}_${e.id ?: e.url ?: idx}" },
+                items = pageEntries,
+                key = { idx, e -> "${startIdx + idx}_${e.id ?: e.url ?: idx}" },
             ) { idx, entry ->
-                val oneBased = idx + 1
+                val oneBased = startIdx + idx + 1
                 val checked = oneBased in selectedSet
-                val shape = oneUILazyItemShape(idx, entries.lastIndex)
+                val shape = oneUILazyItemShape(idx, pageEntries.lastIndex)
                 val meta =
                     listOfNotNull(
                             entry.uploader?.takeIf { it.isNotBlank() },
@@ -201,13 +212,21 @@ fun PvlmPlaylistPage(
                                     ),
                             )
                         },
-                        isLast = idx == entries.lastIndex,
+                        isLast = idx == pageEntries.lastIndex,
                         onClick = {
                             selectedSet =
                                 if (checked) selectedSet - oneBased else selectedSet + oneBased
                         },
                     )
                 }
+            }
+            item(key = "pl_pager") {
+                OneUIPaginationBar(
+                    currentPage = safePage,
+                    totalPages = totalPages,
+                    onPrev = { page = (safePage - 1).coerceAtLeast(0) },
+                    onNext = { page = (safePage + 1).coerceAtMost(totalPages - 1) },
+                )
             }
         }
 

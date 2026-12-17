@@ -1,9 +1,22 @@
 package com.pvlm.av.downloader.ui.component
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,6 +83,113 @@ fun oneUILazyItemShape(index: Int, lastIndex: Int): RoundedCornerShape {
     val top = if (index == 0) 18.dp else 0.dp
     val bottom = if (index == lastIndex) 18.dp else 0.dp
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
+/** iOS-style rubber-band overscroll bounce for LazyColumn / scrollable containers */
+fun Modifier.iosRubberBand(maxOffsetPx: Float = 90f): Modifier = composed {
+    val offsetY = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val connection = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f) {
+                    val damped = (offsetY.value + available.y * 0.32f).coerceIn(-maxOffsetPx, maxOffsetPx)
+                    scope.launch { offsetY.snapTo(damped) }
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (offsetY.value != 0f) {
+                    offsetY.animateTo(
+                        0f,
+                        spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                }
+                return Velocity.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (offsetY.value != 0f) {
+                    offsetY.animateTo(
+                        0f,
+                        spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                }
+                return Velocity.Zero
+            }
+        }
+    }
+    this.nestedScroll(connection).graphicsLayer { translationY = offsetY.value }
+}
+
+@Composable
+fun OneUIPaginationBar(
+    currentPage: Int,
+    totalPages: Int,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+) {
+    if (totalPages <= 1) return
+    val extras = LocalOneUIExtras.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier =
+                Modifier.clip(RoundedCornerShape(999.dp))
+                    .background(if (currentPage > 0) extras.accentSoft else MaterialTheme.colorScheme.surface)
+                    .clickable(enabled = currentPage > 0, onClick = onPrev)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = "Prev",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color =
+                    if (currentPage > 0) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            )
+        }
+        Text(
+            text = "Page ${currentPage + 1} / $totalPages",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Box(
+            modifier =
+                Modifier.clip(RoundedCornerShape(999.dp))
+                    .background(
+                        if (currentPage < totalPages - 1) extras.accentSoft
+                        else MaterialTheme.colorScheme.surface
+                    )
+                    .clickable(enabled = currentPage < totalPages - 1, onClick = onNext)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = "Next",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color =
+                    if (currentPage < totalPages - 1) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            )
+        }
+    }
 }
 
 @Composable
