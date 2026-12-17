@@ -24,6 +24,11 @@
 
 -dontobfuscate
 
+# Keep WebView @JavascriptInterface methods (YouTube smart audio pause hook)
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
 -keep class com.yausername.** { *; }
 -keep class org.apache.commons.compress.archivers.zip.** { *; }
 

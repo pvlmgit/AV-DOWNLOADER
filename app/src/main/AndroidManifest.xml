@@ -75,7 +75,11 @@
             android:name=".DownloadService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="specialUse" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-initiated video and audio downloading" />
+        </service>
 
         <activity
             android:name=".MainActivity"
@@ -136,7 +140,7 @@
                 android:resource="@xml/provider_paths" />
         </provider>
 
-        <receiver android:name=".NotificationActionReceiver" />
+        <receiver android:name=".NotificationActionReceiver" android:exported="false" />
         <receiver android:name=".MusicNotificationReceiver" android:exported="false" />
 
         <meta-data
