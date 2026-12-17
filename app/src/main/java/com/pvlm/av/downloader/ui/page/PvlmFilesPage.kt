@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -55,9 +56,9 @@ import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.database.objects.DownloadedVideoInfo
 import com.pvlm.av.downloader.ui.component.AdBanner
 import com.pvlm.av.downloader.ui.component.OneUIConfirmDialog
+import com.pvlm.av.downloader.ui.component.OneUIFloatingPaginationFab
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
-import com.pvlm.av.downloader.ui.component.OneUIPaginationBar
 import com.pvlm.av.downloader.ui.component.OneUIRow
 import com.pvlm.av.downloader.ui.component.iosRubberBand
 import com.pvlm.av.downloader.ui.component.oneUILazyItemShape
@@ -169,10 +170,10 @@ fun PvlmFilesPage() {
     val safePage = page.coerceIn(0, totalPages - 1)
     val pageItems = remember(filtered, safePage) { filtered.drop(safePage * pageSize).take(pageSize) }
 
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     LazyColumn(
         modifier =
             Modifier.fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .iosRubberBand(),
         contentPadding = PaddingValues(start = hPad, end = hPad, top = 12.dp, bottom = 150.dp),
@@ -359,19 +360,29 @@ fun PvlmFilesPage() {
                         },
                     )
                 }
-            }
-            item(key = "files_pager") {
-                OneUIPaginationBar(
-                    currentPage = safePage,
-                    totalPages = totalPages,
-                    onPrev = { page = (safePage - 1).coerceAtLeast(0) },
-                    onNext = { page = (safePage + 1).coerceAtMost(totalPages - 1) },
-                )
+                if (index == 4 && pageItems.size > 5) {
+                    Spacer(Modifier.height(8.dp))
+                    AdBanner(applyNavBarsPadding = false)
+                    Spacer(Modifier.height(8.dp))
+                }
             }
             item(key = "files_ad") {
+                Spacer(Modifier.height(10.dp))
                 AdBanner(applyNavBarsPadding = false)
             }
         }
+    }
+
+    OneUIFloatingPaginationFab(
+        currentPage = safePage,
+        totalPages = totalPages,
+        onPrev = { page = (safePage - 1).coerceAtLeast(0) },
+        onNext = { page = (safePage + 1).coerceAtMost(totalPages - 1) },
+        modifier =
+            Modifier.align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 18.dp, bottom = 96.dp),
+    )
     }
 
     confirmDeleteInfo?.let { info ->

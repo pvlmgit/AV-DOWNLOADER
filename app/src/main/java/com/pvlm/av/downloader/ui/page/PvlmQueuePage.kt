@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -66,9 +67,9 @@ import com.pvlm.av.downloader.download.Task
 import com.pvlm.av.downloader.download.Task.DownloadState
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.component.OneUIConfirmDialog
+import com.pvlm.av.downloader.ui.component.OneUIFloatingPaginationFab
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
-import com.pvlm.av.downloader.ui.component.OneUIPaginationBar
 import com.pvlm.av.downloader.ui.component.iosRubberBand
 import com.pvlm.av.downloader.ui.component.oneUILazyItemShape
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
@@ -100,10 +101,10 @@ fun PvlmQueuePage(
     val safePage = page.coerceIn(0, totalPages - 1)
     val pageItems = allTasks.drop(safePage * QUEUE_PAGE_SIZE).take(QUEUE_PAGE_SIZE)
 
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     LazyColumn(
         modifier =
             Modifier.fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .iosRubberBand(),
         contentPadding = PaddingValues(start = hPad, end = hPad, top = 12.dp, bottom = 150.dp),
@@ -327,15 +328,19 @@ fun PvlmQueuePage(
                     }
                 }
             }
-            item(key = "q_pager") {
-                OneUIPaginationBar(
-                    currentPage = safePage,
-                    totalPages = totalPages,
-                    onPrev = { page = (safePage - 1).coerceAtLeast(0) },
-                    onNext = { page = (safePage + 1).coerceAtMost(totalPages - 1) },
-                )
-            }
         }
+    }
+
+    OneUIFloatingPaginationFab(
+        currentPage = safePage,
+        totalPages = totalPages,
+        onPrev = { page = (safePage - 1).coerceAtLeast(0) },
+        onNext = { page = (safePage + 1).coerceAtMost(totalPages - 1) },
+        modifier =
+            Modifier.align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 18.dp, bottom = 96.dp),
+    )
     }
 
     confirmCancelTask?.let { task ->

@@ -114,6 +114,7 @@ object DownloadUtil {
                     if (cookies) {
                         enableCookies(userAgentString)
                     }
+                    addOption("--windows-filenames")
                     if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
@@ -157,6 +158,7 @@ object DownloadUtil {
             val request =
                 YoutubeDLRequest(normalizedUrl).apply {
                     addOption("-o", BASENAME)
+                    addOption("--windows-filenames")
                     if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
@@ -700,6 +702,7 @@ object DownloadUtil {
                     if (cookies) {
                         enableCookies(userAgentString)
                     }
+                    addOption("--windows-filenames")
                     if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
@@ -905,6 +908,7 @@ object DownloadUtil {
                     if (useDownloadArchive) {
                         useDownloadArchive()
                     }
+                    addOption("--windows-filenames")
                     if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }
@@ -946,6 +950,7 @@ object DownloadUtil {
                     if (useDownloadArchive) {
                         useDownloadArchive()
                     }
+                    addOption("--windows-filenames")
                     if (restrictFilenames) {
                         addOption("--restrict-filenames")
                     }

@@ -53,8 +53,8 @@ import androidx.compose.ui.unit.sp
 import com.pvlm.av.downloader.download.DownloaderV2
 import com.pvlm.av.downloader.download.TaskFactory
 import com.pvlm.av.downloader.ui.component.OneUIEasing
+import com.pvlm.av.downloader.ui.component.OneUIFloatingPaginationFab
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
-import com.pvlm.av.downloader.ui.component.OneUIPaginationBar
 import com.pvlm.av.downloader.ui.component.OneUIRow
 import com.pvlm.av.downloader.ui.component.iosRubberBand
 import com.pvlm.av.downloader.ui.component.oneUILazyItemShape
@@ -158,10 +158,11 @@ fun PvlmPlaylistPage(
             )
         }
 
-        // 100% Lazy + Paginated One UI 9.5 List with iOS rubber-band bounce
+        // 100% Lazy + Paginated One UI 9.5 List with Floating Pagination FAB
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().iosRubberBand(),
-            contentPadding = PaddingValues(horizontal = hPad, vertical = 12.dp),
+            modifier = Modifier.fillMaxSize().iosRubberBand(),
+            contentPadding = PaddingValues(start = hPad, end = hPad, top = 12.dp, bottom = 76.dp),
         ) {
             item(key = "pl_header") { OneUIGroupTitle("Tracks (${entries.size})") }
             itemsIndexed(
@@ -220,14 +221,14 @@ fun PvlmPlaylistPage(
                     )
                 }
             }
-            item(key = "pl_pager") {
-                OneUIPaginationBar(
-                    currentPage = safePage,
-                    totalPages = totalPages,
-                    onPrev = { page = (safePage - 1).coerceAtLeast(0) },
-                    onNext = { page = (safePage + 1).coerceAtMost(totalPages - 1) },
-                )
-            }
+        }
+        OneUIFloatingPaginationFab(
+            currentPage = safePage,
+            totalPages = totalPages,
+            onPrev = { page = (safePage - 1).coerceAtLeast(0) },
+            onNext = { page = (safePage + 1).coerceAtMost(totalPages - 1) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp),
+        )
         }
 
         // Bottom Download Bar

@@ -17,6 +17,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,6 +55,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -254,6 +258,82 @@ fun OneUIPaginationBar(
 }
 
 @Composable
+fun OneUIFloatingPaginationFab(
+    currentPage: Int,
+    totalPages: Int,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (totalPages <= 1) return
+    val haptic = LocalHapticFeedback.current
+    val extras = LocalOneUIExtras.current
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, extras.glassBorder),
+        shadowElevation = 10.dp,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier.size(34.dp)
+                        .clip(CircleShape)
+                        .background(if (currentPage > 0) extras.accentSoft else Color.Transparent)
+                        .clickable(enabled = currentPage > 0) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onPrev()
+                        },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Outlined.ChevronLeft,
+                    contentDescription = "Previous page",
+                    tint =
+                        if (currentPage > 0) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Text(
+                text = "${currentPage + 1}/$totalPages",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 6.dp),
+            )
+            Box(
+                modifier =
+                    Modifier.size(34.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (currentPage < totalPages - 1) extras.accentSoft else Color.Transparent
+                        )
+                        .clickable(enabled = currentPage < totalPages - 1) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNext()
+                        },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    contentDescription = "Next page",
+                    tint =
+                        if (currentPage < totalPages - 1) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun OneUIRow(
     title: String,
     icon: @Composable () -> Unit = {},
@@ -263,12 +343,20 @@ fun OneUIRow(
     onClick: (() -> Unit)? = null,
 ) {
     val extras = LocalOneUIExtras.current
+    val haptic = LocalHapticFeedback.current
     Box {
         Row(
             modifier =
                 Modifier.fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                    .then(
+                        if (onClick != null)
+                            Modifier.clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onClick()
+                            }
+                        else Modifier
+                    )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -324,6 +412,7 @@ fun OneUIChevron() {
 @Composable
 fun OneUISwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val extras = LocalOneUIExtras.current
+    val haptic = LocalHapticFeedback.current
     val trackColor by
         animateColorAsState(
             targetValue = if (checked) MaterialTheme.colorScheme.primary else extras.switchOff,
@@ -341,7 +430,10 @@ fun OneUISwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
             Modifier.size(width = 52.dp, height = 32.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(trackColor)
-                .clickable(role = Role.Switch) { onCheckedChange(!checked) }
+                .clickable(role = Role.Switch) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onCheckedChange(!checked)
+                }
     ) {
         Box(
             modifier =
@@ -370,6 +462,7 @@ fun OneUIFloatingTabBar(
     modifier: Modifier = Modifier,
 ) {
     val extras = LocalOneUIExtras.current
+    val haptic = LocalHapticFeedback.current
     Box(
         modifier =
             modifier
@@ -410,7 +503,10 @@ fun OneUIFloatingTabBar(
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(999.dp))
                             .background(pillBg)
-                            .clickable { onSelect(item.route) },
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(item.route)
+                            },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {

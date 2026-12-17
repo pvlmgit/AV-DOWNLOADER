@@ -486,9 +486,20 @@ body {
 
 .hidden { display: none !important; }
 
+.q-prog-track {
+  width: 100%; height: 4px; border-radius: 999px; margin-top: 6px;
+  background: var(--bg-pressed); overflow: hidden;
+}
+.q-prog-fill {
+  height: 100%; border-radius: 999px; background: var(--accent);
+  transition: width 350ms var(--ease);
+}
+
 /* Mobile Breakpoint (< 768px) */
 @media (max-width: 767px) {
   .apk-hero, .apk-bottom-grid { grid-template-columns: 1fr; }
+  .apk-copy { text-align: center; }
+  .apk-actions { justify-content: center; }
   .display-title { font-size: 34px; }
   .apk-heading { font-size: 34px; }
   .side-rail { display: none; }

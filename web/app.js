@@ -118,9 +118,15 @@ function switchTab(tab) {
   $(`view-${tab}`).classList.add("active");
 }
 
+function haptic(ms = 10) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  } catch {}
+}
+
 function renderQueue() {
   const list = $("queue-list");
-  const activeCount = state.queue.filter((q) => q.status === "Downloading").length;
+  const activeCount = state.queue.filter((q) => q.status.startsWith("Downloading")).length;
   $("queue-count").textContent = `${state.queue.length} task${state.queue.length === 1 ? "" : "s"}`;
   ["rail-badge", "mob-badge"].forEach((id) => {
     $(id).textContent = String(activeCount);
@@ -132,16 +138,19 @@ function renderQueue() {
     return;
   }
   list.innerHTML = state.queue
-    .map(
-      (q, i) => `
+    .map((q, i) => {
+      const isRunning = q.status.startsWith("Downloading");
+      const pct = q.progress || 0;
+      return `
       <div class="oneui-row ${i === state.queue.length - 1 ? "last" : ""}">
         <svg class="ic row-ic" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 19h16"/></svg>
         <div class="row-copy">
           <div class="row-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(q.title)}</div>
           <div class="row-sub">${escapeHtml(q.status)} · ${q.mode.toUpperCase()}</div>
+          ${isRunning ? `<div class="q-prog-track"><div class="q-prog-fill" style="width:${pct}%"></div></div>` : ""}
         </div>
-      </div>`
-    )
+      </div>`;
+    })
     .join("");
 }
 
@@ -151,28 +160,45 @@ function getApiBase() {
 
 let activeAbort = null;
 let progInterval = null;
+let activeQueueItem = null;
+let popupHiddenToQueue = false;
 
-function showProgressPopup(title, stepText) {
+function showProgressPopup(title, stepText, qItem = null) {
   clearInterval(progInterval);
+  activeQueueItem = qItem;
+  popupHiddenToQueue = false;
   let pct = 12;
   $("prog-title").textContent = title;
   $("prog-step").textContent = stepText;
   $("prog-fill").style.width = `${pct}%`;
   $("prog-pct").textContent = `${pct}%`;
   $("progress-backdrop").classList.remove("hidden");
+  if (activeQueueItem) {
+    activeQueueItem.progress = pct;
+    activeQueueItem.status = `Downloading · ${pct}%`;
+    renderQueue();
+  }
 
   progInterval = setInterval(() => {
     pct = pct < 55 ? pct + 7 : pct < 85 ? pct + 3 : pct < 94 ? pct + 1 : 94;
-    $("prog-fill").style.width = `${pct}%`;
-    $("prog-pct").textContent = `${pct}%`;
-    if (pct >= 45 && pct < 80) $("prog-step").textContent = "Downloading & converting media...";
-    else if (pct >= 80) $("prog-step").textContent = "Finalizing file for your browser...";
+    if (!popupHiddenToQueue) {
+      $("prog-fill").style.width = `${pct}%`;
+      $("prog-pct").textContent = `${pct}%`;
+      if (pct >= 45 && pct < 80) $("prog-step").textContent = "Downloading & converting media...";
+      else if (pct >= 80) $("prog-step").textContent = "Finalizing file for your browser...";
+    }
+    if (activeQueueItem) {
+      activeQueueItem.progress = pct;
+      activeQueueItem.status = `Downloading · ${pct}%`;
+      renderQueue();
+    }
   }, 900);
 }
 
 function hideProgressPopup(complete = false) {
   clearInterval(progInterval);
-  if (complete) {
+  activeQueueItem = null;
+  if (complete && !popupHiddenToQueue) {
     $("prog-fill").style.width = "100%";
     $("prog-pct").textContent = "100%";
     $("prog-step").textContent = "Ready! Starting browser save...";
@@ -184,7 +210,7 @@ function hideProgressPopup(complete = false) {
 
 async function triggerDownload(url, title, mode = state.mode, quality = state.quality, formatId = "") {
   const base = getApiBase();
-  const item = { id: Date.now() + Math.random(), title: title || url, mode, status: "Downloading" };
+  const item = { id: Date.now() + Math.random(), title: title || url, mode, status: "Downloading · 12%", progress: 12 };
   state.queue.unshift(item);
   renderQueue();
   $("btn-download").disabled = true;
@@ -192,7 +218,8 @@ async function triggerDownload(url, title, mode = state.mode, quality = state.qu
   activeAbort = new AbortController();
   showProgressPopup(
     mode === "audio" ? "Extracting MP3 Audio" : "Downloading MP4 Video",
-    "Connecting to media source..."
+    "Connecting to media source...",
+    item
   );
 
   try {
@@ -319,7 +346,8 @@ function openPlaylistModal(data) {
       activeAbort = new AbortController();
       showProgressPopup(
         `Playlist (${i + 1} of ${picked.length})`,
-        entry.title
+        entry.title,
+        qItem
       );
       try {
         const res = await fetch(`${base}/api/prepare`, {
@@ -568,10 +596,18 @@ $("btn-clear-queue").onclick = () => {
 $("btn-open-donate").onclick = openDonateModal;
 $("btn-open-feedback").onclick = openFeedbackModal;
 $("toast").onclick = () => setStatus("");
+$("btn-prog-hide").onclick = () => {
+  popupHiddenToQueue = true;
+  $("progress-backdrop").classList.add("hidden");
+  setStatus("Download running in background — track live progress in the Queue tab.", "success");
+};
 $("btn-prog-cancel").onclick = () => {
   if (activeAbort) activeAbort.abort();
   hideProgressPopup(false);
 };
+document.addEventListener("click", (e) => {
+  if (e.target.closest("button, a, [role='switch']")) haptic(10);
+});
 $("modal-backdrop").onclick = (e) => {
   if (e.target === $("modal-backdrop")) closeModal();
 };
