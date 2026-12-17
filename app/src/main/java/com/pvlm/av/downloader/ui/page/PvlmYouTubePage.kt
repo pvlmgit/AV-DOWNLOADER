@@ -49,8 +49,11 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -175,6 +178,7 @@ fun PvlmYouTubePage(
     var isAudio by rememberSaveable { mutableStateOf(PvlmUiPrefs.defaultAudioOnly) }
     var videoRes by rememberSaveable { mutableIntStateOf(RES_HIGHEST) }
     var audioQual by rememberSaveable { mutableIntStateOf(HIGH) }
+    var customTitle by rememberSaveable { mutableStateOf("") }
 
     // Sync default format preference when changed in Settings
     LaunchedEffect(PvlmUiPrefs.defaultAudioOnly) {
@@ -373,7 +377,7 @@ fun PvlmYouTubePage(
             )
         }
 
-        // Floating FAB Stack: Quick Download FAB + Save Bottom Sheet FAB
+        // Floating FAB Stack with clear text labels: Format Default Toggle + Quick Download + Save
         AnimatedVisibility(
             visible =
                 isVideoOrPlaylist &&
@@ -383,33 +387,84 @@ fun PvlmYouTubePage(
             modifier =
                 Modifier.align(Alignment.BottomEnd)
                     .navigationBarsPadding()
-                    .padding(end = 18.dp, bottom = 104.dp),
+                    .padding(end = 16.dp, bottom = 104.dp),
         ) {
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // Quick Download FAB (instant 1-tap download)
-                SmallFloatingActionButton(
-                    onClick = {
-                        showDownloadPopupNotification(context, isAudio)
-                        context.makeToast("Quick Download added to Queue")
-                        dialogViewModel.postAction(
-                            Action.DownloadWithPreset(
-                                urlList = listOf(currentUrl),
-                                preferences = buildPrefs(),
-                            )
-                        )
-                    },
+                // Default Format Settings Pill FAB (MP4 / MP3)
+                Surface(
                     shape = CircleShape,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    shadowElevation = 4.dp,
+                    modifier =
+                        Modifier.clip(CircleShape).clickable {
+                            val next = !PvlmUiPrefs.defaultAudioOnly
+                            PvlmUiPrefs.updateDefaultAudioOnly(next)
+                            isAudio = next
+                            context.makeToast(
+                                if (next) "Quick format: Audio (MP3)" else "Quick format: Video (MP4)"
+                            )
+                        },
                 ) {
-                    Icon(
-                        Icons.Outlined.Bolt,
-                        contentDescription = "Quick Download",
-                        modifier = Modifier.size(20.dp),
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            Icons.Outlined.Settings,
+                            contentDescription = "Default format",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = if (isAudio) "MP3" else "MP4",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+
+                // Quick Download Labeled Pill FAB
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                    shadowElevation = 4.dp,
+                    modifier =
+                        Modifier.clip(CircleShape).clickable {
+                            showDownloadPopupNotification(context, isAudio)
+                            context.makeToast("Quick Download (${if (isAudio) "MP3" else "MP4"}) added to Queue")
+                            dialogViewModel.postAction(
+                                Action.DownloadWithPreset(
+                                    urlList = listOf(currentUrl),
+                                    preferences = buildPrefs(),
+                                )
+                            )
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            Icons.Outlined.Bolt,
+                            contentDescription = "Quick Download",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Quick",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
 
                 // Save FAB (opens One UI 9.5 Bottom Sheet only)
@@ -477,6 +532,29 @@ fun PvlmYouTubePage(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         )
                     }
+
+                    // Optional custom title field
+                    OutlinedTextField(
+                        value = customTitle,
+                        onValueChange = { customTitle = it },
+                        placeholder = {
+                            Text(
+                                "Custom title (optional)",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors =
+                            OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.background,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -573,12 +651,18 @@ fun PvlmYouTubePage(
                                 showSaveSheet = false
                                 showDownloadPopupNotification(context, isAudio)
                                 context.makeToast("Added to Queue")
+                                val cleanTitle = customTitle.trim().replace("/", "-")
+                                val prefs =
+                                    if (cleanTitle.isNotEmpty()) {
+                                        buildPrefs().copy(outputTemplate = "$cleanTitle.%(ext)s")
+                                    } else buildPrefs()
                                 dialogViewModel.postAction(
                                     Action.DownloadWithPreset(
                                         urlList = listOf(currentUrl),
-                                        preferences = buildPrefs(),
+                                        preferences = prefs,
                                     )
                                 )
+                                customTitle = ""
                             },
                             shape = CircleShape,
                             colors =

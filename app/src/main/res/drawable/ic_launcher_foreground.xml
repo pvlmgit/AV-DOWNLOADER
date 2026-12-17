@@ -3,20 +3,18 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Clean geometric cobalt squircle -->
+    <!-- Full-bleed adaptive icon safe zone (centered 34..74) for Samsung One UI squircle -->
     <path
-        android:fillColor="#1B6EF3"
-        android:pathData="M38,24 L70,24 C77.73,24 84,30.27 84,38 L84,70 C84,77.73 77.73,84 70,84 L38,84 C30.27,84 24,77.73 24,70 L24,38 C24,30.27 30.27,24 38,24 Z" />
-    <!-- Crisp downward stem -->
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,32 L54,60 M40,48 L54,62 L68,48" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M51,36 L57,36 L57,57 L51,57 Z" />
-    <!-- Sharp geometric chevron -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M42.5,51.5 L54,63 L65.5,51.5 L61.5,47.5 L54,55 L46.5,47.5 Z" />
-    <!-- Minimalist base bar -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M39,68 L69,68 L69,73 L39,73 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:pathData="M36,73 L72,73" />
 </vector>

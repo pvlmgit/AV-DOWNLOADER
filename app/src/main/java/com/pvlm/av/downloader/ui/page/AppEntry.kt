@@ -40,9 +40,13 @@ import com.pvlm.av.downloader.download.Task.DownloadState
 import com.pvlm.av.downloader.ui.common.Route
 import com.pvlm.av.downloader.ui.common.animatedComposable
 import com.pvlm.av.downloader.ui.component.AdBanner
+import com.pvlm.av.downloader.ui.component.DnsBlockerGuard
+import com.pvlm.av.downloader.ui.component.FeedbackRatingDialog
+import com.pvlm.av.downloader.ui.component.FirstTimeIntroGate
 import com.pvlm.av.downloader.ui.component.OneUIFloatingTabBar
 import com.pvlm.av.downloader.ui.component.OneUITabItem
 import com.pvlm.av.downloader.ui.component.PermissionGate
+import com.tencent.mmkv.MMKV
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.util.RemoteConfigManager
 import com.pvlm.av.downloader.util.RemoteUpdateDialog
@@ -100,10 +104,19 @@ fun AppEntry(
                 it.downloadState is DownloadState.ReadyWithInfo
         }
 
-    PermissionGate {
-        var hasOpenedYouTube by rememberSaveable { mutableStateOf(false) }
-        val isYouTubeActive = currentRoute == ROUTE_YOUTUBE
-        if (isYouTubeActive && !hasOpenedYouTube) hasOpenedYouTube = true
+    FirstTimeIntroGate {
+        PermissionGate {
+            var hasOpenedYouTube by rememberSaveable { mutableStateOf(false) }
+            val isYouTubeActive = currentRoute == ROUTE_YOUTUBE
+            if (isYouTubeActive && !hasOpenedYouTube) hasOpenedYouTube = true
+
+            // Occasional feedback prompt (every 6th launch)
+            var showRandomFeedback by rememberSaveable {
+                val kv = MMKV.defaultMMKV()
+                val launches = kv.decodeInt("pvlm_launch_count", 0) + 1
+                kv.encode("pvlm_launch_count", launches)
+                mutableStateOf(launches > 1 && launches % 6 == 0)
+            }
 
         Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             NavHost(
@@ -157,6 +170,11 @@ fun AppEntry(
 
             YtdlpUpdater()
             RemoteUpdateDialog()
+            DnsBlockerGuard()
+            if (showRandomFeedback) {
+                FeedbackRatingDialog(onDismiss = { showRandomFeedback = false })
+            }
+        }
         }
     }
 }

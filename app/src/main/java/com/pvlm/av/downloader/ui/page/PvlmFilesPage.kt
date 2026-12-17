@@ -1,7 +1,17 @@
 package com.pvlm.av.downloader.ui.page
 
 import android.content.Intent
+import android.media.MediaPlayer
 import android.text.format.Formatter
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -80,6 +90,51 @@ fun PvlmFilesPage() {
     var filterTab by rememberSaveable { mutableIntStateOf(0) }
     var page by rememberSaveable { mutableIntStateOf(0) }
     var confirmDeleteInfo by remember { mutableStateOf<DownloadedVideoInfo?>(null) }
+
+    // Built-in Audio Player state
+    var playingInfo by remember { mutableStateOf<DownloadedVideoInfo?>(null) }
+    var isPlaying by remember { mutableStateOf(false) }
+    var currentPosMs by remember { mutableIntStateOf(0) }
+    var durationMs by remember { mutableIntStateOf(1) }
+    val mediaPlayer = remember { MediaPlayer() }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching {
+                if (mediaPlayer.isPlaying) mediaPlayer.stop()
+                mediaPlayer.release()
+            }
+        }
+    }
+
+    LaunchedEffect(playingInfo, isPlaying) {
+        while (playingInfo != null && isPlaying) {
+            runCatching {
+                currentPosMs = mediaPlayer.currentPosition
+                durationMs = mediaPlayer.duration.coerceAtLeast(1)
+            }
+            delay(400)
+        }
+    }
+
+    fun playAudioInApp(info: DownloadedVideoInfo) {
+        val f = File(info.videoPath)
+        if (!f.exists()) {
+            context.makeToast("Audio file not found")
+            return
+        }
+        runCatching {
+            mediaPlayer.reset()
+            mediaPlayer.setDataSource(info.videoPath)
+            mediaPlayer.prepare()
+            mediaPlayer.setOnCompletionListener { isPlaying = false }
+            mediaPlayer.start()
+            playingInfo = info
+            durationMs = mediaPlayer.duration.coerceAtLeast(1)
+            currentPosMs = 0
+            isPlaying = true
+        }.onFailure { context.makeToast("Cannot play audio") }
+    }
     val hPad = LocalPvlmLayoutPadding.current
 
     val filtered =
@@ -233,8 +288,12 @@ fun PvlmFilesPage() {
                         },
                         isLast = index == pageItems.lastIndex,
                         onClick = {
-                            FileUtil.openFile(info.videoPath) {
-                                context.makeToast("File not found")
+                            if (isAudio) {
+                                playAudioInApp(info)
+                            } else {
+                                FileUtil.openFile(info.videoPath) {
+                                    context.makeToast("File not found")
+                                }
                             }
                         },
                         trailing = {
@@ -279,6 +338,88 @@ fun PvlmFilesPage() {
             }
             item(key = "files_ad") {
                 AdBanner(applyNavBarsPadding = false)
+            }
+        }
+    }
+
+    // Built-in Mini Audio Player Bar
+    playingInfo?.let { info ->
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                shadowElevation = 6.dp,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 104.dp),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        IconButton(
+                            onClick = {
+                                runCatching {
+                                    if (mediaPlayer.isPlaying) {
+                                        mediaPlayer.pause()
+                                        isPlaying = false
+                                    } else {
+                                        mediaPlayer.start()
+                                        isPlaying = true
+                                    }
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector =
+                                    if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = info.videoTitle.ifBlank { File(info.videoPath).name },
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            val curSec = currentPosMs / 1000
+                            val totSec = durationMs / 1000
+                            Text(
+                                text = "%d:%02d / %d:%02d".format(curSec / 60, curSec % 60, totSec / 60, totSec % 60),
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                runCatching { mediaPlayer.stop() }
+                                isPlaying = false
+                                playingInfo = null
+                            }
+                        ) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Close player")
+                        }
+                    }
+                    Slider(
+                        value = currentPosMs.toFloat().coerceIn(0f, durationMs.toFloat()),
+                        onValueChange = { pos ->
+                            currentPosMs = pos.toInt()
+                            runCatching { mediaPlayer.seekTo(pos.toInt()) }
+                        },
+                        valueRange = 0f..durationMs.toFloat(),
+                        colors =
+                            SliderDefaults.colors(
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        modifier = Modifier.height(24.dp),
+                    )
+                }
             }
         }
     }

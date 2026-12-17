@@ -29,8 +29,14 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material.icons.outlined.Coffee
+import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material.icons.outlined.SettingsBrightness
 import androidx.compose.material.icons.outlined.SystemUpdate
+import com.pvlm.av.downloader.ui.component.DonateDialog
+import com.pvlm.av.downloader.ui.component.FeedbackRatingDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -79,6 +85,8 @@ fun PvlmSettingsPage() {
     val extras = LocalOneUIExtras.current
     val hPad = LocalPvlmLayoutPadding.current
     var currentDir by remember { mutableStateOf(App.videoDownloadDir) }
+    var showDonate by remember { mutableStateOf(false) }
+    var showFeedback by remember { mutableStateOf(false) }
 
     val folderPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -298,35 +306,6 @@ fun PvlmSettingsPage() {
                             }
                         }
                     }
-
-                    // Default Download Format (MP4 / MP3)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Default download format",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            SettingPill(
-                                label = "Video (MP4)",
-                                selected = !PvlmUiPrefs.defaultAudioOnly,
-                                accentSoft = extras.accentSoft,
-                                modifier = Modifier.weight(1f),
-                                onClick = { PvlmUiPrefs.updateDefaultAudioOnly(false) },
-                            )
-                            SettingPill(
-                                label = "Audio (MP3)",
-                                selected = PvlmUiPrefs.defaultAudioOnly,
-                                accentSoft = extras.accentSoft,
-                                modifier = Modifier.weight(1f),
-                                onClick = { PvlmUiPrefs.updateDefaultAudioOnly(true) },
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -353,14 +332,49 @@ fun PvlmSettingsPage() {
             }
         }
 
-        // About Group
+        // Community & Support Group
         item {
             Spacer(Modifier.height(22.dp))
-            OneUIGroupTitle("About")
+            OneUIGroupTitle("Support & Feedback")
+            OneUIGroupCard {
+                OneUIRow(
+                    title = "Buy me a coffee / Donate",
+                    subtitle = "Support Prince Vic Lacson Mayordo",
+                    icon = {
+                        Icon(
+                            Icons.Outlined.Coffee,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    },
+                    trailing = { OneUIChevron() },
+                    onClick = { showDonate = true },
+                )
+                OneUIRow(
+                    title = "Rate & send feedback",
+                    subtitle = "Star on GitHub or report suggestions",
+                    icon = {
+                        Icon(
+                            Icons.Outlined.Feedback,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    },
+                    isLast = true,
+                    trailing = { OneUIChevron() },
+                    onClick = { showFeedback = true },
+                )
+            }
+        }
+
+        // About & Open-Source Attribution Group (GPL-3.0 compliant)
+        item {
+            Spacer(Modifier.height(22.dp))
+            OneUIGroupTitle("About & Licenses")
             OneUIGroupCard {
                 OneUIRow(
                     title = "PVLM AV DOWNLOADER",
-                    subtitle = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    subtitle = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · by Prince Vic Lacson Mayordo",
                     icon = {
                         Icon(
                             Icons.Outlined.Info,
@@ -372,7 +386,7 @@ fun PvlmSettingsPage() {
                 )
                 OneUIRow(
                     title = "Check for updates",
-                    subtitle = "Check Supabase for newer versions",
+                    subtitle = "Check for newer releases",
                     icon = {
                         Icon(
                             Icons.Outlined.SystemUpdate,
@@ -389,8 +403,8 @@ fun PvlmSettingsPage() {
                     },
                 )
                 OneUIRow(
-                    title = "Open-source licenses",
-                    subtitle = "GNU GPL-3.0 · yt-dlp · youtubedl-android",
+                    title = "GNU GPL-3.0 & Upstream Credits",
+                    subtitle = "Based on Seal (JunkFood02/Seal, GPL-3.0), powered by yt-dlp & youtubedl-android. Source available on GitHub.",
                     icon = {
                         Icon(
                             Icons.Outlined.Description,
@@ -399,7 +413,17 @@ fun PvlmSettingsPage() {
                         )
                     },
                     isLast = true,
-                    trailing = {},
+                    trailing = { OneUIChevron() },
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/pvlmgit/AV-DOWNLOADER"),
+                                )
+                            )
+                        }
+                    },
                 )
             }
         }
@@ -409,6 +433,9 @@ fun PvlmSettingsPage() {
             AdBanner(applyNavBarsPadding = false)
         }
     }
+
+    if (showDonate) DonateDialog(onDismiss = { showDonate = false })
+    if (showFeedback) FeedbackRatingDialog(onDismiss = { showFeedback = false })
 }
 
 @Composable

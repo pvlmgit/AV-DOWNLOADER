@@ -73,8 +73,8 @@ private val OneUILightColors =
         surfaceContainer = Color(0xFFF5F5F5),
         surfaceContainerHigh = Color(0xFFE8E8E8),
         surfaceContainerHighest = Color(0xFFE8E8E8),
-        outline = Color(0x0F000000),
-        outlineVariant = Color(0x0F000000),
+        outline = Color(0x2E000000),
+        outlineVariant = Color(0x1F000000),
         error = Color(0xFFBA1A1A),
         tertiary = Color(0xFF2E7D32),
     )
@@ -82,7 +82,7 @@ private val OneUILightColors =
 private val OneUIDarkColors =
     darkColorScheme(
         primary = Color(0xFF2F80ED),
-        onPrimary = Color(0xFF002F4F),
+        onPrimary = Color.White,
         primaryContainer = Color(0xFF1A2C3D),
         onPrimaryContainer = Color(0xFFD6E8FF),
         background = Color(0xFF000000),
@@ -95,8 +95,8 @@ private val OneUIDarkColors =
         surfaceContainer = Color(0xFF1C1C1C),
         surfaceContainerHigh = Color(0xFF2A2A2A),
         surfaceContainerHighest = Color(0xFF2A2A2A),
-        outline = Color(0x14FFFFFF),
-        outlineVariant = Color(0x14FFFFFF),
+        outline = Color(0x47FFFFFF),
+        outlineVariant = Color(0x2EFFFFFF),
         error = Color(0xFFFFB4AB),
         tertiary = Color(0xFFA5D6A7),
     )
