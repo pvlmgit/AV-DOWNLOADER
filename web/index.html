@@ -9,151 +9,280 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- HOME VIEW -->
-    <main id="view-home" class="view active">
-      <header class="brand-header">
-        <div class="brand-left">
-          <div class="brand-logo" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <div class="layout">
+    <!-- Desktop One UI 9.5 Side Rail -->
+    <aside class="side-rail" aria-label="Sidebar navigation">
+      <div class="rail-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4v11m-5-4 5 5 5-5M5 20h14" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-name">PVLM AV DOWNLOADER</div>
+          <div class="brand-author">Prince Vic Lacson Mayordo</div>
+        </div>
+      </div>
+
+      <nav class="rail-nav">
+        <button class="rail-btn active" data-tab="home">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 19h16"/></svg>
+          <span>Download</span>
+        </button>
+        <button class="rail-btn" data-tab="queue">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          <span>Queue</span>
+          <span id="rail-badge" class="pill-count hidden">0</span>
+        </button>
+        <button class="rail-btn" data-tab="music">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Music</span>
+        </button>
+        <button class="rail-btn" data-tab="settings">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button id="rail-theme-btn" class="rail-theme" type="button">
+          <svg class="ic" id="rail-theme-ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span id="rail-theme-label">Light Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Mobile Header -->
+      <header class="mobile-header">
+        <div class="rail-brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 4v11m-5-4 5 5 5-5M5 20h14" />
             </svg>
           </div>
-          <div>
-            <h1 class="brand-title">PVLM AV DOWNLOADER</h1>
-            <p class="brand-sub">Prince Vic Lacson Mayordo</p>
+          <div class="brand-copy">
+            <div class="brand-name">PVLM AV DOWNLOADER</div>
+            <div class="brand-author">Prince Vic Lacson Mayordo</div>
           </div>
         </div>
-        <button id="btn-theme-toggle" class="icon-circle" title="Toggle theme" aria-label="Toggle theme">☀</button>
+        <button id="mob-theme-btn" class="icon-btn" aria-label="Toggle theme">
+          <svg class="ic" id="mob-theme-ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
       </header>
 
-      <section class="card url-card">
-        <div class="url-row">
-          <input id="url-input" type="url" placeholder="Paste video, audio, or playlist link…" autocomplete="off" />
-          <button id="btn-paste" class="pill-soft">Paste</button>
+      <!-- DOWNLOAD VIEW -->
+      <section id="view-home" class="view active">
+        <div class="view-head">
+          <h1 class="display-title">Download</h1>
+          <p class="caption">Paste any video, audio, or playlist URL</p>
         </div>
-        <label class="playlist-toggle" id="playlist-row">
-          <div>
-            <div class="row-title" id="playlist-label">Playlist mode</div>
-            <div class="row-sub">Detect playlists and pick tracks with checkboxes</div>
+
+        <div class="search-pill" id="url-wrap">
+          <svg class="ic muted" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <input id="url-input" type="url" placeholder="https://youtube.com/watch?v=..." autocomplete="off" />
+          <button id="btn-paste" class="btn-soft" type="button">Paste</button>
+        </div>
+
+        <div class="home-grid">
+          <!-- Left: Format & Quality -->
+          <div class="panel">
+            <div class="group-title">Media Type</div>
+            <div class="group-card">
+              <button class="oneui-row mode-row selected" data-mode="video" type="button">
+                <svg class="ic row-ic" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m10 9 5 3-5 3V9z"/></svg>
+                <div class="row-copy">
+                  <div class="row-title">Video</div>
+                  <div class="row-sub">MP4 container with selectable resolution</div>
+                </div>
+                <span class="radio-dot"></span>
+              </button>
+              <button class="oneui-row mode-row last" data-mode="audio" type="button">
+                <svg class="ic row-ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                <div class="row-copy">
+                  <div class="row-title">Audio</div>
+                  <div class="row-sub">MP3 extraction with quality control</div>
+                </div>
+                <span class="radio-dot"></span>
+              </button>
+            </div>
+
+            <div class="group-title">Quality</div>
+            <div class="seg-row" id="quality-row"></div>
           </div>
-          <input id="chk-playlist" type="checkbox" />
-        </label>
+
+          <!-- Right: Playlist & Actions -->
+          <div class="panel">
+            <div class="group-title">Options</div>
+            <div class="group-card">
+              <div class="oneui-row last" id="playlist-row">
+                <svg class="ic row-ic" viewBox="0 0 24 24"><path d="M3 6h13M3 12h13M3 18h9M19 14v7m-3-3h6"/></svg>
+                <div class="row-copy">
+                  <div class="row-title" id="playlist-label">Playlist mode</div>
+                  <div class="row-sub">Auto-detects playlists and lets you pick tracks</div>
+                </div>
+                <button id="sw-playlist" class="oneui-switch" role="switch" aria-checked="false" type="button">
+                  <span class="sw-thumb"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="group-title">Actions</div>
+            <div class="action-stack">
+              <button id="btn-download" class="btn-primary" type="button">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 19h16"/></svg>
+                <span id="btn-download-text">Download</span>
+              </button>
+              <button id="btn-formats" class="btn-secondary" type="button">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+                <span>Inspect Formats</span>
+              </button>
+            </div>
+            <div id="status-banner" class="status-banner hidden"></div>
+          </div>
+        </div>
       </section>
 
-      <section class="mode-grid">
-        <button class="mode-card selected" id="mode-video" data-mode="video">
-          <span class="mode-icon">🎬</span>
-          <span class="mode-name">Video</span>
-          <span class="mode-meta">MP4 · Quality</span>
-        </button>
-        <button class="mode-card" id="mode-audio" data-mode="audio">
-          <span class="mode-icon">🎵</span>
-          <span class="mode-name">Audio</span>
-          <span class="mode-meta">MP3 · Quality</span>
-        </button>
+      <!-- QUEUE VIEW -->
+      <section id="view-queue" class="view">
+        <div class="view-head row-between">
+          <div>
+            <h1 class="display-title">Queue</h1>
+            <p class="caption" id="queue-count">0 tasks</p>
+          </div>
+          <button id="btn-clear-queue" class="btn-soft" type="button">Clear done</button>
+        </div>
+        <div class="group-card" id="queue-list"></div>
       </section>
 
-      <section class="quality-row" id="quality-row"></section>
+      <!-- MUSIC VIEW -->
+      <section id="view-music" class="view">
+        <div class="view-head row-between">
+          <div>
+            <h1 class="display-title">Music</h1>
+            <p class="caption">Local audio player with live lyrics</p>
+          </div>
+          <label class="btn-soft" style="cursor:pointer;">
+            Add Audio Files
+            <input id="local-audio-input" type="file" accept="audio/*" multiple hidden />
+          </label>
+        </div>
 
-      <section class="action-row">
-        <button id="btn-formats" class="btn-outline">Formats</button>
-        <button id="btn-download" class="btn-primary">Download</button>
+        <div class="music-grid">
+          <div class="player-card">
+            <div class="player-art">
+              <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+              </svg>
+            </div>
+            <div class="player-title" id="player-title">No track selected</div>
+            <div class="player-artist" id="player-artist">Choose local MP3 or audio files to play</div>
+            <audio id="audio-el" controls class="audio-native"></audio>
+            <button id="btn-lyrics" class="btn-soft" type="button" style="margin-top:12px;">Fetch Live Lyrics</button>
+            <div id="lyrics-box" class="lyrics-box hidden"></div>
+          </div>
+
+          <div>
+            <div class="group-title">Library</div>
+            <div class="group-card" id="music-list">
+              <div class="empty-msg">No local tracks loaded yet</div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <p id="status-line" class="status-line"></p>
-    </main>
-
-    <!-- QUEUE VIEW -->
-    <main id="view-queue" class="view">
-      <div class="page-head">
-        <div>
-          <h2 class="page-title">Queue</h2>
-          <p class="page-sub" id="queue-count">0 tasks</p>
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="view">
+        <div class="view-head">
+          <h1 class="display-title">Settings</h1>
+          <p class="caption">Appearance, server connection, and support</p>
         </div>
-        <button id="btn-clear-queue" class="pill-soft">Clear done</button>
-      </div>
-      <div id="queue-list" class="group-card empty-state">Queue is empty</div>
-    </main>
 
-    <!-- MUSIC PLAYER VIEW -->
-    <main id="view-music" class="view">
-      <div class="page-head">
-        <div>
-          <h2 class="page-title">Music</h2>
-          <p class="page-sub">Local player + live lyrics</p>
+        <div class="group-title">Appearance</div>
+        <div class="group-card">
+          <div class="oneui-row">
+            <svg class="ic row-ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <div class="row-copy">
+              <div class="row-title">Dark mode</div>
+              <div class="row-sub">True black AMOLED background</div>
+            </div>
+            <button id="sw-dark" class="oneui-switch" role="switch" aria-checked="true" type="button">
+              <span class="sw-thumb"></span>
+            </button>
+          </div>
+          <div class="oneui-row last">
+            <svg class="ic row-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>
+            <div class="row-copy">
+              <div class="row-title">Accent color</div>
+              <div class="accent-dots" id="accent-dots"></div>
+            </div>
+          </div>
         </div>
-        <label class="pill-soft" style="cursor:pointer;">
-          Open Audio
-          <input id="local-audio-input" type="file" accept="audio/*" multiple hidden />
-        </label>
-      </div>
 
-      <section class="spotify-card" id="spotify-card">
-        <div class="album-art">♫</div>
-        <div class="track-title" id="player-title">No track selected</div>
-        <div class="track-artist" id="player-artist">Open local MP3 / audio files to play</div>
-        <audio id="audio-el" controls style="width:100%;margin-top:12px;"></audio>
-        <button id="btn-lyrics" class="pill-soft" style="margin-top:12px;">Live Lyrics</button>
-        <div id="lyrics-box" class="lyrics-box hidden"></div>
+        <div class="group-title">API Server</div>
+        <div class="group-card pad-card">
+          <div class="search-pill compact">
+            <input id="api-url-input" type="url" placeholder="https://av-downloader.onrender.com" />
+            <button id="btn-save-api" class="btn-soft" type="button">Save</button>
+          </div>
+        </div>
+
+        <div class="group-title">Support & About</div>
+        <div class="group-card">
+          <button class="oneui-row" id="btn-open-donate" type="button">
+            <svg class="ic row-ic" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+            <div class="row-copy">
+              <div class="row-title">Buy Me a Coffee</div>
+              <div class="row-sub">GCash, PayPal, and RCBC QR codes</div>
+            </div>
+            <span class="chev">›</span>
+          </button>
+          <button class="oneui-row" id="btn-open-feedback" type="button">
+            <svg class="ic row-ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <div class="row-copy">
+              <div class="row-title">Rate & Feedback</div>
+              <div class="row-sub">Send suggestions directly to the developer</div>
+            </div>
+            <span class="chev">›</span>
+          </button>
+          <a class="oneui-row last" href="https://github.com/pvlmgit/AV-DOWNLOADER" target="_blank" rel="noopener">
+            <svg class="ic row-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <div class="row-copy">
+              <div class="row-title">Open Source · GPL-3.0</div>
+              <div class="row-sub">PVLM AV DOWNLOADER · Based on Seal & yt-dlp</div>
+            </div>
+            <span class="chev">›</span>
+          </a>
+        </div>
       </section>
+    </div>
 
-      <div id="music-list" class="group-card" style="margin-top:14px;"></div>
-    </main>
-
-    <!-- SETTINGS VIEW -->
-    <main id="view-settings" class="view">
-      <div class="page-head">
-        <div>
-          <h2 class="page-title">Settings</h2>
-          <p class="page-sub">One UI 9.5 · Web App</p>
-        </div>
-      </div>
-
-      <div class="group-title">Backend Server (Render)</div>
-      <div class="group-card pad">
-        <label class="field-label" for="api-url-input">API Base URL</label>
-        <div class="url-row">
-          <input id="api-url-input" type="url" placeholder="https://pvlm-av-downloader-api.onrender.com" />
-          <button id="btn-save-api" class="pill-soft">Save</button>
-        </div>
-        <p class="hint">Deploy <code>server/</code> to Render.com (free) and paste the URL here.</p>
-      </div>
-
-      <div class="group-title">Theme & Accent</div>
-      <div class="group-card pad">
-        <div class="accent-dots" id="accent-dots"></div>
-      </div>
-
-      <div class="group-title">Support & Feedback</div>
-      <div class="group-card">
-        <button class="list-row" id="btn-open-donate">
-          <span>Buy Me a Coffee (GCash · PayPal · RCBC)</span>
-          <span class="chev">›</span>
-        </button>
-        <button class="list-row" id="btn-open-feedback">
-          <span>Rate & Send Feedback</span>
-          <span class="chev">›</span>
-        </button>
-        <a class="list-row" href="https://github.com/pvlmgit/AV-DOWNLOADER" target="_blank" rel="noopener">
-          <span>GitHub Repository · GPL-3.0</span>
-          <span class="chev">›</span>
-        </a>
-      </div>
-    </main>
-
-    <!-- FLOATING ONE UI BOTTOM NAV -->
-    <nav class="floating-nav" aria-label="Main navigation">
-      <button class="nav-item active" data-tab="home"><span>⬇</span><small>Home</small></button>
-      <button class="nav-item" data-tab="queue"><span>☰</span><small>Queue</small><em id="nav-badge" class="badge hidden">0</em></button>
-      <button class="nav-item" data-tab="music"><span>♫</span><small>Music</small></button>
-      <button class="nav-item" data-tab="settings"><span>⚙</span><small>Settings</small></button>
+    <!-- Mobile One UI 9.5 Floating Glass Tab Bar -->
+    <nav class="mobile-tab-bar" aria-label="Mobile navigation">
+      <button class="tab-btn active" data-tab="home" type="button">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 19h16"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="tab-btn" data-tab="queue" type="button">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <span>Queue</span>
+        <em id="mob-badge" class="mob-badge hidden">0</em>
+      </button>
+      <button class="tab-btn" data-tab="music" type="button">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>Music</span>
+      </button>
+      <button class="tab-btn" data-tab="settings" type="button">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
     </nav>
   </div>
 
-  <!-- MODAL (Playlist / Formats / Donate / Feedback) -->
+  <!-- Modal -->
   <div id="modal-backdrop" class="modal-backdrop hidden">
-    <div class="modal-sheet" id="modal-content"></div>
+    <div id="modal-content" class="modal-sheet"></div>
   </div>
 
   <script src="app.js"></script>

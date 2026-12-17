@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import re
@@ -12,7 +13,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
-app = FastAPI(title="PVLM AV DOWNLOADER API", version="2.0.0")
+app = FastAPI(title="PVLM AV DOWNLOADER API", version="2.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -20,6 +21,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Optional cookies file from Render env var (base64-encoded Netscape cookies.txt)
+COOKIES_PATH = "/tmp/pvlm_cookies.txt"
+if os.environ.get("YOUTUBE_COOKIES_B64"):
+    try:
+        Path(COOKIES_PATH).write_bytes(base64.b64decode(os.environ["YOUTUBE_COOKIES_B64"]))
+    except Exception:
+        pass
 
 
 class InfoRequest(BaseModel):
@@ -36,6 +45,20 @@ def safe_filename(name: str) -> str:
     return re.sub(r'[\\/:*?"<>|]+', "-", name).strip() or "pvlm-download"
 
 
+def base_ytdlp_args() -> list[str]:
+    args = [
+        "yt-dlp",
+        "--no-warnings",
+        "--js-runtimes",
+        "node",
+        "--extractor-args",
+        "youtube:player_client=android_vr,tv_embedded,ios,web",
+    ]
+    if Path(COOKIES_PATH).exists():
+        args += ["--cookies", COOKIES_PATH]
+    return args
+
+
 @app.get("/")
 @app.get("/health")
 def health():
@@ -49,18 +72,19 @@ def get_info(req: InfoRequest):
         raise HTTPException(status_code=400, detail="Invalid URL")
 
     want_playlist = req.playlist or is_playlist_url(url)
-    cmd = ["yt-dlp", "--dump-single-json", "--no-warnings"]
+    cmd = base_ytdlp_args() + ["--dump-single-json"]
     if want_playlist:
         cmd += ["--yes-playlist", "--flat-playlist"]
     else:
         cmd += ["--no-playlist"]
     cmd.append(url)
 
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=45)
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
     if proc.returncode != 0 or not proc.stdout.strip():
+        lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
         raise HTTPException(
             status_code=400,
-            detail=(proc.stderr.strip().splitlines()[-1] if proc.stderr else "Failed to extract info"),
+            detail=(lines[-1] if lines else "Failed to extract media info"),
         )
 
     data = json.loads(proc.stdout)
@@ -124,8 +148,8 @@ def get_info(req: InfoRequest):
 @app.get("/api/download")
 def download_media(
     url: str = Query(...),
-    mode: str = Query("video"),  # video | audio
-    quality: str = Query("best"),  # best | 1080 | 720 | 480 | high | medium | low
+    mode: str = Query("video"),
+    quality: str = Query("best"),
     format_id: Optional[str] = Query(None),
 ):
     if not url.startswith(("http://", "https://")):
@@ -135,23 +159,14 @@ def download_media(
     out_tpl = os.path.join(tmp_dir, "%(title).120s.%(ext)s")
 
     def build_cmd(fallback: bool = False):
-        cmd = ["yt-dlp", "--no-playlist", "--no-warnings", "-o", out_tpl]
+        cmd = base_ytdlp_args() + ["--no-playlist", "-o", out_tpl]
         if fallback:
-            if mode == "audio":
-                cmd += ["-f", "bestaudio/best"]
-            else:
-                cmd += ["-f", "best"]
+            cmd += ["-f", "bestaudio/best" if mode == "audio" else "best"]
         elif format_id:
             cmd += ["-f", format_id]
         elif mode == "audio":
             q_map = {"high": "0", "medium": "5", "low": "8"}
-            cmd += [
-                "-x",
-                "--audio-format",
-                "mp3",
-                "--audio-quality",
-                q_map.get(quality, "0"),
-            ]
+            cmd += ["-x", "--audio-format", "mp3", "--audio-quality", q_map.get(quality, "0")]
         else:
             res_map = {
                 "1080": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080]/best",
@@ -174,7 +189,6 @@ def download_media(
         except Exception:
             pass
 
-    # Attempt 1 -> Attempt 2 (retry) -> Attempt 3 (compatible fallback)
     proc = subprocess.run(build_cmd(False), capture_output=True, text=True, timeout=240)
     if proc.returncode != 0:
         proc = subprocess.run(build_cmd(False), capture_output=True, text=True, timeout=240)
@@ -183,9 +197,9 @@ def download_media(
 
     files = [p for p in Path(tmp_dir).glob("*") if p.is_file() and not p.name.endswith(".part")]
     if proc.returncode != 0 or not files:
-        err = proc.stderr.strip().splitlines()[-1] if proc.stderr else "Download failed"
+        lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
         cleanup()
-        raise HTTPException(status_code=500, detail=err)
+        raise HTTPException(status_code=500, detail=(lines[-1] if lines else "Download failed"))
 
     target = files[0]
     return FileResponse(
