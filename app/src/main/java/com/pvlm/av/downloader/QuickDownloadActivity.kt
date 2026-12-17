@@ -69,12 +69,15 @@ import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.ui.component.showDownloadPopupNotification
 import com.pvlm.av.downloader.ui.page.PvlmFormatPage
 import com.pvlm.av.downloader.ui.page.PvlmLoadingDialog
+import com.pvlm.av.downloader.ui.page.PvlmPlaylistPage
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.page.PvlmFormatPage
 import com.pvlm.av.downloader.ui.page.PvlmLoadingDialog
+import com.pvlm.av.downloader.ui.page.PvlmPlaylistPage
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
 import com.pvlm.av.downloader.ui.page.PvlmFormatPage
 import com.pvlm.av.downloader.ui.page.PvlmLoadingDialog
+import com.pvlm.av.downloader.ui.page.PvlmPlaylistPage
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.FormatPage
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.PlaylistSelectionPage
@@ -179,19 +182,14 @@ class QuickDownloadActivity : ComponentActivity() {
                             )
                         }
                         is SelectionState.PlaylistSelection -> {
-                            Box(
-                                modifier =
-                                    Modifier.fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.background)
-                            ) {
-                                PlaylistSelectionPage(
-                                    state = sel,
-                                    onDismissRequest = {
-                                        viewModel.postAction(Action.Reset)
-                                        finish()
-                                    },
-                                )
-                            }
+                            PvlmPlaylistPage(
+                                result = sel.result,
+                                defaultAudio = isAudio,
+                                onDismiss = {
+                                    viewModel.postAction(Action.Reset)
+                                    finish()
+                                },
+                            )
                         }
                         SelectionState.Idle -> {
                             when (val ss = sheetStateFlowVal) {

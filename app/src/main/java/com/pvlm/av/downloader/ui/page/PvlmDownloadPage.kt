@@ -637,9 +637,10 @@ fun PvlmDownloadPage(
                 )
             }
             is DownloadDialogViewModel.SelectionState.PlaylistSelection -> {
-                PlaylistSelectionPage(
-                    state = sel,
-                    onDismissRequest = { dialogViewModel.postAction(Action.Reset) },
+                PvlmPlaylistPage(
+                    result = sel.result,
+                    defaultAudio = isAudio,
+                    onDismiss = { dialogViewModel.postAction(Action.Reset) },
                 )
             }
             else -> Unit
