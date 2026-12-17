@@ -74,14 +74,10 @@ def base_ytdlp_args(extra_client: Optional[str] = None, use_cookies: bool = True
         "--no-warnings",
         "--no-check-certificates",
         "--socket-timeout",
-        "15",
+        "10",
         "--retries",
-        "2",
-        "--remote-components",
-        "ejs:github",
+        "1",
     ]
-    if shutil.which("node"):
-        args += ["--js-runtimes", "node"]
     ff = find_ffmpeg()
     if ff:
         args += ["--ffmpeg-location", ff]
@@ -115,17 +111,13 @@ def get_info(req: InfoRequest):
     has_cookies = Path(COOKIES_PATH).exists()
     strategies = (
         [
-            ("web_safari,mweb", True),
             ("android_vr", False),
-            ("tv_embedded,web_embedded", False),
-            (None, True),
+            ("tv_embedded,mweb", True),
         ]
         if has_cookies
         else [
             ("android_vr", False),
-            ("web_safari,mweb", False),
-            ("tv_embedded,web_embedded", False),
-            (None, False),
+            ("tv_embedded,mweb", False),
         ]
     )
     proc = None
@@ -133,7 +125,7 @@ def get_info(req: InfoRequest):
         cmd = base_ytdlp_args(client, use_cookies) + ["--dump-single-json"] + extra_flags + [target_url]
         try:
             proc = subprocess.run(
-                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30
+                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=18
             )
             if proc.returncode == 0 and proc.stdout.strip():
                 break
@@ -288,16 +280,13 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
     has_cookies = Path(COOKIES_PATH).exists()
     dl_strategies = (
         [
-            (False, "web_safari,mweb", True),
             (False, "android_vr", False),
-            (True, "tv_embedded,web_embedded", False),
-            (True, None, True),
+            (True, "tv_embedded,mweb", True),
         ]
         if has_cookies
         else [
             (False, "android_vr", False),
-            (False, "web_safari,mweb", False),
-            (True, "tv_embedded,web_embedded", False),
+            (True, "tv_embedded,mweb", False),
         ]
     )
     proc = None
@@ -309,7 +298,7 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=90,
+                timeout=45,
             )
             if proc.returncode == 0:
                 break
