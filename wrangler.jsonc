@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pvlm-av-downloader",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-03-01",
+  "assets": {
+    "directory": "./web",
+    "binding": "ASSETS"
+  },
+  "routes": [
+    {
+      "pattern": "avdl.pvlm.site",
+      "custom_domain": true
+    }
+  ],
+  "triggers": {
+    "crons": ["*/10 * * * *"]
+  }
+}
