@@ -4,6 +4,7 @@ import mimetypes
 import os
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -69,6 +70,22 @@ def find_ffmpeg() -> Optional[str]:
         return None
 
 
+def is_warp_running() -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", 8086), timeout=0.4):
+            return True
+    except OSError:
+        return False
+
+
+def get_effective_proxy() -> str:
+    if PROXY_URL:
+        return PROXY_URL
+    if is_warp_running():
+        return "socks5://127.0.0.1:8086"
+    return ""
+
+
 def base_ytdlp_args(extra_client: Optional[str] = None, use_cookies: bool = True) -> list[str]:
     args = [
         "yt-dlp",
@@ -80,8 +97,9 @@ def base_ytdlp_args(extra_client: Optional[str] = None, use_cookies: bool = True
         "--retries",
         "1",
     ]
-    if PROXY_URL:
-        args += ["--proxy", PROXY_URL]
+    proxy = get_effective_proxy()
+    if proxy:
+        args += ["--proxy", proxy]
     ff = find_ffmpeg()
     if ff:
         args += ["--ffmpeg-location", ff]
@@ -95,11 +113,13 @@ def base_ytdlp_args(extra_client: Optional[str] = None, use_cookies: bool = True
 @app.get("/")
 @app.get("/health")
 def health():
+    warp_up = is_warp_running()
     return {
         "ok": True,
         "service": "AV DOWNLOADER API",
         "cookies_loaded": Path(COOKIES_PATH).exists(),
-        "proxy_loaded": bool(PROXY_URL),
+        "proxy_loaded": bool(PROXY_URL) or warp_up,
+        "warp_active": warp_up,
     }
 
 

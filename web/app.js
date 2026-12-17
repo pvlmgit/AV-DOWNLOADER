@@ -685,7 +685,7 @@ window.addEventListener("message", (e) => {
   }
 });
 
-const SITE_PAUSED = true;
+const SITE_PAUSED = false;
 if (SITE_PAUSED) {
   modalLocked = true;
   $("modal-backdrop").style.backdropFilter = "blur(12px)";
@@ -706,6 +706,14 @@ if (SITE_PAUSED) {
       </a>
     </div>
   `);
+} else {
+  const initialUrlParam = new URLSearchParams(location.search).get("url");
+  if (initialUrlParam) {
+    try {
+      history.replaceState(null, "", "/");
+    } catch {}
+    handleExternalAutoFormats(initialUrlParam);
+  }
 }
 
 $("accent-dots").innerHTML = ACCENTS.map(
