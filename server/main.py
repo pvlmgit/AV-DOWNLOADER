@@ -114,12 +114,19 @@ def base_ytdlp_args(extra_client: Optional[str] = None, use_cookies: bool = True
 @app.get("/health")
 def health():
     warp_up = is_warp_running()
+    warp_log = ""
+    if not warp_up and Path("/tmp/warp.log").exists():
+        try:
+            warp_log = " | ".join(Path("/tmp/warp.log").read_text(errors="replace").splitlines()[-5:])
+        except Exception:
+            pass
     return {
         "ok": True,
         "service": "AV DOWNLOADER API",
         "cookies_loaded": Path(COOKIES_PATH).exists(),
         "proxy_loaded": bool(PROXY_URL) or warp_up,
         "warp_active": warp_up,
+        "warp_log": warp_log,
     }
 
 
