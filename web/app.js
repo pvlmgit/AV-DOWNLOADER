@@ -509,7 +509,7 @@ $("modal-backdrop").onclick = (e) => {
 
 // Real Phone Screenshot Carousel (APK page)
 let ssIdx = 0;
-const ssCount = 6;
+const ssCount = 8;
 function showScreenshot(idx) {
   ssIdx = (idx + ssCount) % ssCount;
   document.querySelectorAll(".mock-dot").forEach((b) => b.classList.toggle("active", Number(b.dataset.go) === ssIdx));
