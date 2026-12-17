@@ -262,7 +262,7 @@ fun showDownloadPopupNotification(context: Context, isAudio: Boolean) {
         val notification =
             NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_stat_pvlm)
-                .setContentTitle("PVLM AV DOWNLOADER")
+                .setContentTitle("AV DOWNLOADER")
                 .setContentText(title)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)

@@ -1,6 +1,6 @@
 {
-  "name": "PVLM AV DOWNLOADER",
-  "short_name": "PVLM AV",
+  "name": "AV DOWNLOADER",
+  "short_name": "AV Downloader",
   "description": "Clean, fast video and audio downloader",
   "start_url": "/",
   "display": "standalone",

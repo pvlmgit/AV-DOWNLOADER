@@ -1,10 +1,12 @@
 import base64
 import json
+import mimetypes
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import time
 import uuid
 from pathlib import Path
 from typing import Optional
@@ -15,7 +17,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
-app = FastAPI(title="PVLM AV DOWNLOADER API", version="2.1.0")
+app = FastAPI(title="AV DOWNLOADER API", version="2.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -93,7 +95,7 @@ def base_ytdlp_args(extra_client: Optional[str] = None) -> list[str]:
 def health():
     return {
         "ok": True,
-        "service": "PVLM AV DOWNLOADER API",
+        "service": "AV DOWNLOADER API",
         "cookies_loaded": Path(COOKIES_PATH).exists(),
     }
 
@@ -184,8 +186,28 @@ def get_info(req: InfoRequest):
     }
 
 
-# Short-lived prepared download registry: token -> (tmp_dir, file_path, clean_name)
-PREPARED_FILES: dict[str, tuple[str, str, str]] = {}
+# Short-lived prepared download registry: token -> (tmp_dir, file_path, clean_name, created_at)
+PREPARED_FILES: dict[str, tuple[str, str, str, float]] = {}
+PREPARED_TTL_SECONDS = 1800  # Keep 30 min so Queue playback works
+
+
+def prune_expired_prepared():
+    now = time.time()
+    expired = [k for k, v in list(PREPARED_FILES.items()) if now - v[3] > PREPARED_TTL_SECONDS]
+    for k in expired:
+        entry = PREPARED_FILES.pop(k, None)
+        if not entry:
+            continue
+        tmp_dir = entry[0]
+        for p in Path(tmp_dir).glob("*"):
+            try:
+                p.unlink()
+            except Exception:
+                pass
+        try:
+            Path(tmp_dir).rmdir()
+        except Exception:
+            pass
 
 
 class PrepareRequest(BaseModel):
@@ -277,38 +299,32 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
 
 @app.post("/api/prepare")
 def prepare_media(req: PrepareRequest):
+    prune_expired_prepared()
     tmp_dir, file_path, clean_name = run_download_to_temp(
         req.url, req.mode, req.quality, req.format_id
     )
     token = uuid.uuid4().hex
-    PREPARED_FILES[token] = (tmp_dir, file_path, clean_name)
+    PREPARED_FILES[token] = (tmp_dir, file_path, clean_name, time.time())
     size_bytes = Path(file_path).stat().st_size
     return {"ok": True, "token": token, "filename": clean_name, "size": size_bytes}
 
 
 @app.get("/api/file/{token}")
-def serve_prepared_file(token: str):
-    entry = PREPARED_FILES.pop(token, None)
+def serve_prepared_file(token: str, inline: bool = Query(False)):
+    entry = PREPARED_FILES.get(token)
     if not entry or not Path(entry[1]).exists():
         raise HTTPException(status_code=404, detail="File expired or not found")
-    tmp_dir, file_path, clean_name = entry
-
-    def cleanup():
-        for p in Path(tmp_dir).glob("*"):
-            try:
-                p.unlink()
-            except Exception:
-                pass
-        try:
-            Path(tmp_dir).rmdir()
-        except Exception:
-            pass
-
+    _, file_path, clean_name, _ = entry
+    mime, _ = mimetypes.guess_type(clean_name)
+    if inline:
+        return FileResponse(
+            path=file_path,
+            media_type=mime or "application/octet-stream",
+        )
     return FileResponse(
         path=file_path,
         filename=clean_name,
-        media_type="application/octet-stream",
-        background=BackgroundTask(cleanup),
+        media_type=mime or "application/octet-stream",
     )
 
 

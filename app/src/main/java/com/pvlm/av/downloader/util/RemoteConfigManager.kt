@@ -49,7 +49,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class RemoteAppConfig(
-    val appName: String = "PVLM AV DOWNLOADER",
+    val appName: String = "AV DOWNLOADER",
     val packageName: String = BuildConfig.APPLICATION_ID,
     val adsEnabled: Boolean = true,
     val admobAppId: String = "",
@@ -89,7 +89,7 @@ object RemoteConfigManager {
 
     private fun parseJson(o: JSONObject): RemoteAppConfig =
         RemoteAppConfig(
-            appName = o.optString("app_name", "PVLM AV DOWNLOADER"),
+            appName = o.optString("app_name", "AV DOWNLOADER"),
             packageName = o.optString("package_name", BuildConfig.APPLICATION_ID),
             adsEnabled = o.optBoolean("ads_enabled", true),
             admobAppId = o.optString("admob_app_id", ""),
@@ -203,7 +203,7 @@ object RemoteConfigManager {
                 NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(R.drawable.ic_stat_pvlm)
                     .setContentTitle("Update Available • v$versionName")
-                    .setContentText("Tap to update PVLM AV DOWNLOADER")
+                    .setContentText("Tap to update AV DOWNLOADER")
                     .setAutoCancel(true)
                     .build()
             manager.notify(9901, n)

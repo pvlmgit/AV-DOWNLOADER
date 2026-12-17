@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PVLM AV DOWNLOADER",
-  "version": "2.0.1",
-  "description": "Floating 1-click MP4 & MP3 download button on YouTube powered by PVLM AV DOWNLOADER.",
+  "name": "AV DOWNLOADER",
+  "version": "2.0.2",
+  "description": "Floating 1-click MP4 & MP3 download button on YouTube by Prince Vic Lacson Mayordo.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://avdl-api.pvlm.site/*",
@@ -20,7 +20,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "PVLM AV DOWNLOADER",
+    "default_title": "AV DOWNLOADER",
     "default_icon": {
       "48": "icon-128.png",
       "128": "icon-128.png"

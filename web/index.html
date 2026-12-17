@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#e11d48" />
-  <title>PVLM AV DOWNLOADER</title>
+  <title>AV DOWNLOADER</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
@@ -22,8 +22,8 @@
           </svg>
         </div>
         <div class="brand-copy">
-          <div class="brand-name">PVLM AV DOWNLOADER</div>
-          <div class="brand-author">Prince Vic Lacson Mayordo</div>
+          <div class="brand-name">AV DOWNLOADER</div>
+          <div class="brand-author">by Prince Vic Lacson Mayordo</div>
         </div>
       </div>
 
@@ -194,7 +194,7 @@
         <div class="apk-hero">
           <div class="apk-copy">
             <p class="apk-eyebrow">ANDROID RELEASE · v2.0.0 · 35.8 MB</p>
-              <h1 class="display-title apk-heading">PVLM AV DOWNLOADER</h1>
+            <h1 class="display-title apk-heading">AV DOWNLOADER</h1>
               <p class="apk-lead">
                 Native video and audio downloader for Android. Save MP4 videos, extract MP3 audio, scan playlists, browse YouTube without ads, and play local music with live lyrics.
               </p>
@@ -404,7 +404,7 @@
           <div class="oneui-row last">
             <svg class="ic row-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             <div class="row-copy">
-              <div class="row-title">PVLM AV DOWNLOADER · v2.0</div>
+              <div class="row-title">AV DOWNLOADER · v2.0</div>
               <div class="row-sub">by Prince Vic Lacson Mayordo · GPL-3.0</div>
             </div>
           </div>
@@ -432,6 +432,24 @@
         <span>Settings</span>
       </button>
     </nav>
+  </div>
+
+  <!-- Floating Built-in Audio Player (plays completed Queue tracks) -->
+  <div id="mini-player" class="mini-player hidden" role="region" aria-label="Audio Player">
+    <button id="mp-toggle" class="mp-play-btn" type="button" aria-label="Play or pause">
+      <svg id="mp-toggle-ic" class="ic" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+    </button>
+    <div class="mp-body">
+      <div class="mp-top">
+        <span id="mp-title" class="mp-title">Track</span>
+        <span id="mp-time" class="mp-time">0:00 / 0:00</span>
+      </div>
+      <input id="mp-seek" class="mp-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek audio" />
+    </div>
+    <button id="mp-close" class="mp-close-btn" type="button" aria-label="Close player">
+      <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <audio id="web-audio" preload="metadata"></audio>
   </div>
 
   <!-- Floating Toast (brief completion/error messages) -->

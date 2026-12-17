@@ -125,19 +125,25 @@ function haptic(ms = 10) {
   } catch {}
 }
 
-function renderQueue() {
-  const list = $("queue-list");
+function updateQueueBadges() {
   const activeCount = state.queue.filter(
     (q) => q.status.startsWith("Downloading") || q.status === "Waiting in queue"
   ).length;
+  const badgeCount = activeCount > 0 ? activeCount : liveJob ? 1 : 0;
+  ["rail-badge", "mob-badge"].forEach((id) => {
+    $(id).textContent = String(badgeCount);
+    $(id).classList.toggle("hidden", badgeCount === 0);
+  });
+  return activeCount;
+}
+
+function renderQueue() {
+  const list = $("queue-list");
+  const activeCount = updateQueueBadges();
   $("queue-count").textContent =
     activeCount > 0
       ? `${state.queue.length} task${state.queue.length === 1 ? "" : "s"} · ${activeCount} remaining`
       : `${state.queue.length} task${state.queue.length === 1 ? "" : "s"}`;
-  ["rail-badge", "mob-badge"].forEach((id) => {
-    $(id).textContent = String(activeCount);
-    $(id).classList.toggle("hidden", activeCount === 0);
-  });
 
   if (!state.queue.length) {
     list.innerHTML = `<div class="empty-msg">No downloads in queue</div>`;
@@ -145,19 +151,62 @@ function renderQueue() {
   }
   list.innerHTML = state.queue
     .map((q, i) => {
-      const isRunning = q.status.startsWith("Downloading");
-      const pct = q.progress || 0;
+      const canPlay = q.status === "Completed" && q.playUrl;
       return `
       <div class="oneui-row ${i === state.queue.length - 1 ? "last" : ""}">
         <svg class="ic row-ic" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 19h16"/></svg>
         <div class="row-copy">
           <div class="row-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(q.title)}</div>
           <div class="row-sub">${escapeHtml(q.status)} · ${q.mode.toUpperCase()}</div>
-          ${isRunning ? `<div class="q-prog-track"><div class="q-prog-fill" style="width:${pct}%"></div></div>` : ""}
         </div>
+        ${
+          canPlay
+            ? `<button class="q-play-btn" data-play-idx="${i}" type="button"><svg class="ic" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Play</span></button>`
+            : ""
+        }
       </div>`;
     })
     .join("");
+
+  list.querySelectorAll(".q-play-btn").forEach((btn) => {
+    btn.onclick = () => {
+      const item = state.queue[Number(btn.dataset.playIdx)];
+      if (item && item.playUrl) playQueueItem(item);
+    };
+  });
+}
+
+function formatTime(sec) {
+  if (!isFinite(sec) || sec < 0) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s < 10 ? "0" : ""}${s}`;
+}
+
+const PLAY_SVG = `<polygon points="6 4 20 12 6 20 6 4"/>`;
+const PAUSE_SVG = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
+
+function playQueueItem(item) {
+  const isAudio =
+    item.mode === "audio" || /\.(mp3|m4a|opus|ogg|wav|flac)$/i.test(item.title || "");
+  if (!isAudio) {
+    const audio = $("web-audio");
+    if (audio && !audio.paused) audio.pause();
+    openModal(`
+      <h3 style="margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.title)}</h3>
+      <video class="video-modal-player" controls autoplay playsinline src="${escapeHtml(item.playUrl)}"></video>
+      <button id="vid-close" class="btn-secondary" style="width:100%;margin-top:14px;" type="button">Close</button>
+    `);
+    $("vid-close").onclick = closeModal;
+    return;
+  }
+
+  const audio = $("web-audio");
+  $("mp-title").textContent = item.title;
+  $("mini-player").classList.remove("hidden");
+  audio.src = item.playUrl;
+  audio.play().catch(() => setStatus("Tap Play to start audio.", "info"));
+  $("mp-toggle-ic").innerHTML = PAUSE_SVG;
 }
 
 function getApiBase() {
@@ -172,21 +221,27 @@ let liveJob = null;
 
 function syncLiveQueueCard() {
   const card = $("queue-live-card");
+  updateQueueBadges();
   if (!liveJob) {
     card.classList.add("hidden");
     return;
   }
   card.classList.remove("hidden");
-  $("ql-title").textContent = liveJob.title;
+  const total = Math.max(1, liveJob.total || 1);
+  const overallPct =
+    total > 1
+      ? Math.min(99, Math.round((((liveJob.index - 1) + liveJob.pct / 100) / total) * 100))
+      : liveJob.pct;
+  $("ql-title").textContent = total > 1 ? `Overall Progress (${liveJob.index}/${total})` : liveJob.title;
   $("ql-step").textContent = liveJob.step;
-  $("ql-fill").style.width = `${liveJob.pct}%`;
-  $("ql-pct").textContent = `${liveJob.pct}%`;
+  $("ql-fill").style.width = `${overallPct}%`;
+  $("ql-pct").textContent = `${overallPct}%`;
   const rem = Math.max(1, liveJob.remaining || 1);
-  $("ql-rem").textContent = `${rem} ${rem === 1 ? "file" : "files"} remaining`;
+  $("ql-rem").textContent = liveJob.isScan
+    ? "Scanning..."
+    : `${rem} ${rem === 1 ? "file" : "files"} remaining`;
   $("ql-meta-right").textContent =
-    liveJob.total > 1
-      ? `File ${liveJob.index} of ${liveJob.total}`
-      : "Running in Queue";
+    total > 1 ? `File ${liveJob.index} of ${total}` : liveJob.isScan ? "Fetching metadata" : "Running in Queue";
 }
 
 function showProgressPopup(title, stepText, qItem = null, opts = {}) {
@@ -197,7 +252,7 @@ function showProgressPopup(title, stepText, qItem = null, opts = {}) {
   const total = opts.total || 1;
   const index = opts.index || 1;
   const remaining = Math.max(1, total - index + 1);
-  liveJob = { title, step: stepText, pct, index, total, remaining };
+  liveJob = { title, step: stepText, pct, index, total, remaining, isScan: !!opts.isScan };
 
   $("prog-title").textContent = title;
   $("prog-step").textContent = stepText;
@@ -291,6 +346,7 @@ async function triggerDownload(url, title, mode = state.mode, quality = state.qu
     const mb = data.size ? ` (${(data.size / 1048576).toFixed(1)} MB)` : "";
     item.title = data.filename || item.title;
     item.status = "Completed";
+    item.playUrl = `${base}/api/file/${data.token}?inline=1`;
     renderQueue();
     setStatus(`Saved: ${item.title}${mb}`, "success");
   } catch (err) {
@@ -312,7 +368,9 @@ async function scanInfo(url, forcePlaylist) {
   activeAbort = new AbortController();
   showProgressPopup(
     forcePlaylist ? "Scanning Playlist" : "Loading Formats",
-    forcePlaylist ? "Fetching playlist items..." : "Inspecting available streams..."
+    forcePlaylist ? "Fetching playlist items..." : "Inspecting available streams...",
+    null,
+    { isScan: true }
   );
   try {
     const res = await fetch(`${base}/api/info`, {
@@ -425,6 +483,7 @@ function openPlaylistModal(data) {
         a.remove();
         qItem.title = d.filename || qItem.title;
         qItem.status = "Completed";
+        qItem.playUrl = `${base}/api/file/${d.token}?inline=1`;
         okCount++;
         renderQueue();
       } catch (err) {
@@ -545,7 +604,7 @@ function openFeedbackModal() {
             Prefer: "return=minimal",
           },
           body: JSON.stringify({
-            app_name: "PVLM AV DOWNLOADER (Web)",
+            app_name: "AV DOWNLOADER (Web)",
             package_name: "com.pvlm.av.downloader.web",
             rating: stars,
             message: $("fb-msg").value.trim() || `Rated ${stars}/5 stars`,
@@ -735,6 +794,34 @@ $("btn-prog-hide").onclick = () => {
 };
 $("btn-prog-cancel").onclick = cancelActiveJob;
 $("btn-queue-cancel").onclick = cancelActiveJob;
+
+// Built-in Audio Player controls
+const webAudio = $("web-audio");
+$("mp-toggle").onclick = () => {
+  if (webAudio.paused) {
+    webAudio.play().catch(() => {});
+  } else {
+    webAudio.pause();
+  }
+};
+webAudio.addEventListener("play", () => ($("mp-toggle-ic").innerHTML = PAUSE_SVG));
+webAudio.addEventListener("pause", () => ($("mp-toggle-ic").innerHTML = PLAY_SVG));
+webAudio.addEventListener("ended", () => ($("mp-toggle-ic").innerHTML = PLAY_SVG));
+webAudio.addEventListener("timeupdate", () => {
+  const dur = webAudio.duration || 0;
+  const cur = webAudio.currentTime || 0;
+  $("mp-time").textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+  if (dur > 0) $("mp-seek").value = String((cur / dur) * 100);
+});
+$("mp-seek").addEventListener("input", () => {
+  const dur = webAudio.duration || 0;
+  if (dur > 0) webAudio.currentTime = (Number($("mp-seek").value) / 100) * dur;
+});
+$("mp-close").onclick = () => {
+  webAudio.pause();
+  webAudio.removeAttribute("src");
+  $("mini-player").classList.add("hidden");
+};
 document.addEventListener("click", (e) => {
   if (e.target.closest("button, a, [role='switch']")) haptic(10);
 });

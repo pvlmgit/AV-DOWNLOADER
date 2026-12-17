@@ -281,7 +281,7 @@ fun PvlmDownloadPage(
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Text(
-                                text = "PVLM AV DOWNLOADER",
+                                text = "AV DOWNLOADER",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.3).sp,
@@ -291,7 +291,7 @@ fun PvlmDownloadPage(
                                 color = MaterialTheme.colorScheme.onBackground,
                             )
                             Text(
-                                text = "Prince Vic Lacson Mayordo",
+                                text = "by Prince Vic Lacson Mayordo",
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 lineHeight = 16.sp,

@@ -166,7 +166,7 @@ fun DnsBlockerGuard() {
                 )
                 Text(
                     text =
-                        "Please disable your Private DNS or ad-blocker to continue using PVLM AV DOWNLOADER. Light ads keep this app free and help the developer maintain updates.",
+                        "Please disable your Private DNS or ad-blocker to continue using AV DOWNLOADER. Light ads keep this app free and help the developer maintain updates.",
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
                     textAlign = TextAlign.Center,
@@ -238,7 +238,7 @@ fun FirstTimeIntroGate(content: @Composable () -> Unit) {
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = "PVLM AV DOWNLOADER",
+                    text = "AV DOWNLOADER",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.5).sp,
@@ -337,7 +337,7 @@ fun FeedbackRatingDialog(onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Enjoying PVLM AV DOWNLOADER? Rate us or send suggestions to help improve the app.",
+                    text = "Enjoying AV DOWNLOADER? Rate us or send suggestions to help improve the app.",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -455,7 +455,7 @@ fun FeedbackRatingDialog(onDismiss: () -> Unit) {
                                             }.getOrDefault("")
                                         val payload =
                                             JSONObject().apply {
-                                                put("app_name", "PVLM AV DOWNLOADER")
+                                                put("app_name", "AV DOWNLOADER")
                                                 put("package_name", context.packageName)
                                                 put("rating", stars)
                                                 put("message", note.ifBlank { "Rated $stars/5 stars" })

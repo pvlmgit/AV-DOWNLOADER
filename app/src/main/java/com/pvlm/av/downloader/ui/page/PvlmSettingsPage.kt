@@ -376,8 +376,8 @@ fun PvlmSettingsPage() {
             OneUIGroupTitle("About")
             OneUIGroupCard {
                 OneUIRow(
-                    title = "PVLM AV DOWNLOADER",
-                    subtitle = "v2.0 · Prince Vic Lacson Mayordo",
+                    title = "AV DOWNLOADER",
+                    subtitle = "v2.0 · by Prince Vic Lacson Mayordo",
                     icon = {
                         Icon(
                             Icons.Outlined.Info,
@@ -455,7 +455,7 @@ fun PvlmSettingsPage() {
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         listOf(
-                            "PVLM AV DOWNLOADER" to "Created by Prince Vic Lacson Mayordo · Licensed under GNU GPL-3.0.",
+                            "AV DOWNLOADER" to "Created by Prince Vic Lacson Mayordo · Licensed under GNU GPL-3.0.",
                             "Seal (JunkFood02/Seal)" to "Upstream Android downloader foundation · GNU GPL-3.0.",
                             "yt-dlp" to "Video & audio extraction engine · The Unlicense.",
                             "youtubedl-android" to "Android yt-dlp & FFmpeg wrapper · GNU GPL-3.0.",

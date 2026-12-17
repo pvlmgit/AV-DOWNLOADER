@@ -305,7 +305,7 @@ private fun QuickDownloadOneUiSheet(
         ) {
             Column {
                 Text(
-                    text = "PVLM AV DOWNLOADER",
+                    text = "AV DOWNLOADER",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 1.sp,

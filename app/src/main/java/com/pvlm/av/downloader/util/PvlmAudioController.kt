@@ -172,7 +172,7 @@ object PvlmAudioController {
             val accentArgb = PvlmUiPrefs.currentAccent.darkColor.toArgb()
             val session = ensureMediaSession(context)
             val title = track.videoTitle.ifBlank { File(track.videoPath).nameWithoutExtension }
-            val artist = track.videoAuthor.ifBlank { "PVLM AV DOWNLOADER" }
+            val artist = track.videoAuthor.ifBlank { "AV DOWNLOADER" }
 
             // Update MediaSession Metadata & PlaybackState (powers Samsung Now Bar & Live Media Player!)
             session.setMetadata(
