@@ -466,11 +466,17 @@ fun FeedbackRatingDialog(onDismiss: () -> Unit) {
     }
 }
 
-/** Donate / Support the Developer modal */
+/** Donate / Buy Me a Coffee modal with real GCash, PayPal, and RCBC QR codes */
 @Composable
 fun DonateDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
     val extras = LocalOneUIExtras.current
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = GCash, 1 = PayPal, 2 = RCBC
+    val tabs =
+        listOf(
+            "GCash" to R.drawable.qr_gcash,
+            "PayPal" to R.drawable.qr_paypal,
+            "RCBC" to R.drawable.qr_rcbc,
+        )
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -485,7 +491,7 @@ fun DonateDialog(onDismiss: () -> Unit) {
             ) {
                 Box(
                     modifier =
-                        Modifier.size(48.dp)
+                        Modifier.size(44.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(extras.accentSoft),
                     contentAlignment = Alignment.Center,
@@ -494,34 +500,78 @@ fun DonateDialog(onDismiss: () -> Unit) {
                         Icons.Outlined.Coffee,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(26.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
                 Text(
-                    text = "Scan QR Code to Support",
+                    text = "Buy Me a Coffee",
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Scan using GCash, Maya, or your banking app to buy Prince Vic Lacson Mayordo a coffee.",
+                    text = "If you find this helpful, you can buy me a coffee! Select a QR code below to scan.",
                     fontSize = 13.sp,
-                    lineHeight = 19.sp,
+                    lineHeight = 18.sp,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
+                // GCash | PayPal | RCBC Tabs
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    tabs.forEachIndexed { idx, (label, _) ->
+                        val selected = selectedTab == idx
+                        Surface(
+                            shape = CircleShape,
+                            color =
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier =
+                                Modifier.weight(1f)
+                                    .clip(CircleShape)
+                                    .clickable { selectedTab = idx },
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color =
+                                        if (selected) Color.White
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Pure white scan-safe QR frame
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = Color.White,
-                    modifier = Modifier.size(220.dp),
+                    modifier = Modifier.size(236.dp),
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.qr_donate),
-                        contentDescription = "Donate QR Code",
+                        painter = painterResource(id = tabs[selectedTab].second),
+                        contentDescription = "${tabs[selectedTab].first} QR Code",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize().padding(10.dp),
                     )
                 }
+
+                Text(
+                    text = tabs[selectedTab].first,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+
                 TextButton(onClick = onDismiss) {
                     Text("Close", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

@@ -1,19 +1,29 @@
 package com.pvlm.av.downloader.util
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import android.media.AudioAttributes
+import android.media.MediaMetadata
 import android.media.MediaPlayer
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
-import androidx.core.app.NotificationCompat
+import androidx.compose.ui.graphics.toArgb
 import com.pvlm.av.downloader.MainActivity
 import com.pvlm.av.downloader.MusicNotificationReceiver
 import com.pvlm.av.downloader.R
+import com.pvlm.av.downloader.ui.theme.PvlmUiPrefs
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +44,7 @@ object PvlmAudioController {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var mediaPlayer: MediaPlayer? = null
+    private var mediaSession: MediaSession? = null
     private var tickerJob: Job? = null
     private var appContext: Context? = null
 
@@ -88,10 +99,110 @@ object PvlmAudioController {
             }
     }
 
+    private fun ensureMediaSession(context: Context): MediaSession {
+        return mediaSession ?: MediaSession(context.applicationContext, "PVLM_AV_MUSIC").apply {
+            setCallback(
+                object : MediaSession.Callback() {
+                    override fun onPlay() {
+                        if (!isPlaying) togglePlay(context)
+                    }
+
+                    override fun onPause() {
+                        if (isPlaying) togglePlay(context)
+                    }
+
+                    override fun onSkipToNext() {
+                        playNext(context)
+                    }
+
+                    override fun onSkipToPrevious() {
+                        playPrev(context)
+                    }
+
+                    override fun onSeekTo(pos: Long) {
+                        seekTo(pos.toInt())
+                        updateMediaNotification(context)
+                    }
+
+                    override fun onStop() {
+                        stopAndClose(context)
+                    }
+                }
+            )
+            isActive = true
+            mediaSession = this
+        }
+    }
+
+    private fun createArtworkBitmap(accentArgb: Int): Bitmap {
+        val sz = 256
+        val bmp = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val paint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader =
+                    LinearGradient(
+                        0f,
+                        0f,
+                        sz.toFloat(),
+                        sz.toFloat(),
+                        accentArgb,
+                        0xFF0A0E17.toInt(),
+                        Shader.TileMode.CLAMP,
+                    )
+            }
+        c.drawRect(0f, 0f, sz.toFloat(), sz.toFloat(), paint)
+        val notePaint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.WHITE
+                strokeWidth = 14f
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+            }
+        c.drawCircle(96f, 168f, 22f, notePaint)
+        c.drawLine(118f, 168f, 118f, 80f, notePaint)
+        c.drawLine(118f, 80f, 178f, 96f, notePaint)
+        return bmp
+    }
+
     private fun updateMediaNotification(ctx: Context? = appContext) {
         val context = ctx ?: return
         val track = currentTrack ?: return
         try {
+            val accentArgb = PvlmUiPrefs.currentAccent.darkColor.toArgb()
+            val session = ensureMediaSession(context)
+            val title = track.videoTitle.ifBlank { File(track.videoPath).nameWithoutExtension }
+            val artist = track.videoAuthor.ifBlank { "PVLM AV DOWNLOADER" }
+
+            // Update MediaSession Metadata & PlaybackState (powers Samsung Now Bar & Live Media Player!)
+            session.setMetadata(
+                MediaMetadata.Builder()
+                    .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+                    .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs.toLong())
+                    .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, createArtworkBitmap(accentArgb))
+                    .build()
+            )
+            session.setPlaybackState(
+                PlaybackState.Builder()
+                    .setActions(
+                        PlaybackState.ACTION_PLAY or
+                            PlaybackState.ACTION_PAUSE or
+                            PlaybackState.ACTION_PLAY_PAUSE or
+                            PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+                            PlaybackState.ACTION_SKIP_TO_NEXT or
+                            PlaybackState.ACTION_SEEK_TO or
+                            PlaybackState.ACTION_STOP
+                    )
+                    .setState(
+                        if (isPlaying) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                        currentPosMs.toLong(),
+                        if (isPlaying) 1f else 0f,
+                    )
+                    .build()
+            )
+            session.isActive = true
+
             val manager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -124,40 +235,49 @@ object PvlmAudioController {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
 
-            val title = track.videoTitle.ifBlank { File(track.videoPath).nameWithoutExtension }
-            val subtitle =
-                (if (isPlaying) "Playing" else "Paused") +
-                    " · " +
-                    track.videoAuthor.ifBlank { "PVLM Audio" }
+            val builder =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Notification.Builder(context, MUSIC_NOTIF_CHANNEL)
+                } else {
+                    @Suppress("DEPRECATION") Notification.Builder(context)
+                }
 
             val notif =
-                NotificationCompat.Builder(context, MUSIC_NOTIF_CHANNEL)
+                builder
                     .setSmallIcon(R.drawable.ic_stat_seal)
                     .setContentTitle(title)
-                    .setContentText(subtitle)
+                    .setContentText(artist)
                     .setContentIntent(openIntent)
                     .setOngoing(isPlaying)
-                    .setSilent(true)
-                    .addAction(
-                        android.R.drawable.ic_media_previous,
-                        "Prev",
-                        actionPi(MusicNotificationReceiver.ACTION_PREV, 91),
+                    .setColor(accentArgb)
+                    .setColorized(true)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setStyle(
+                        Notification.MediaStyle()
+                            .setMediaSession(session.sessionToken)
+                            .setShowActionsInCompactView(0, 1, 2)
                     )
                     .addAction(
-                        if (isPlaying) android.R.drawable.ic_media_pause
-                        else android.R.drawable.ic_media_play,
-                        if (isPlaying) "Pause" else "Play",
-                        actionPi(MusicNotificationReceiver.ACTION_PLAY_PAUSE, 92),
+                        Notification.Action.Builder(
+                            android.R.drawable.ic_media_previous,
+                            "Previous",
+                            actionPi(MusicNotificationReceiver.ACTION_PREV, 91),
+                        ).build()
                     )
                     .addAction(
-                        android.R.drawable.ic_media_next,
-                        "Next",
-                        actionPi(MusicNotificationReceiver.ACTION_NEXT, 93),
+                        Notification.Action.Builder(
+                            if (isPlaying) android.R.drawable.ic_media_pause
+                            else android.R.drawable.ic_media_play,
+                            if (isPlaying) "Pause" else "Play",
+                            actionPi(MusicNotificationReceiver.ACTION_PLAY_PAUSE, 92),
+                        ).build()
                     )
                     .addAction(
-                        android.R.drawable.ic_menu_close_clear_cancel,
-                        "Close",
-                        actionPi(MusicNotificationReceiver.ACTION_CLOSE, 94),
+                        Notification.Action.Builder(
+                            android.R.drawable.ic_media_next,
+                            "Next",
+                            actionPi(MusicNotificationReceiver.ACTION_NEXT, 93),
+                        ).build()
                     )
                     .build()
             manager.notify(MUSIC_NOTIF_ID, notif)
@@ -167,6 +287,7 @@ object PvlmAudioController {
     private fun cancelMediaNotification(ctx: Context? = appContext) {
         val context = ctx ?: return
         runCatching {
+            mediaSession?.isActive = false
             val manager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.cancel(MUSIC_NOTIF_ID)
