@@ -43,15 +43,18 @@ function escapeHtml(s) {
 }
 
 let toastTimer = null;
-function setStatus(msg, isError = false, persist = false) {
+function setStatus(msg, tone = "info", persist = false) {
   const el = $("toast");
   clearTimeout(toastTimer);
   if (!msg) {
     el.classList.add("hidden");
     return;
   }
+  const isError = tone === true || tone === "error";
+  const isSuccess = tone === "success";
   el.textContent = msg;
   el.classList.toggle("error", isError);
+  el.classList.toggle("success", isSuccess);
   el.classList.remove("hidden");
   if (!persist) {
     toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
@@ -208,7 +211,7 @@ async function triggerDownload(url, title, mode = state.mode, quality = state.qu
     item.title = data.filename || item.title;
     item.status = "Completed";
     renderQueue();
-    setStatus(`Saved: ${item.title}${mb}`);
+    setStatus(`Saved: ${item.title}${mb}`, "success");
   } catch (err) {
     hideProgressPopup(false);
     const canceled = err.name === "AbortError";
@@ -490,7 +493,7 @@ $("btn-clear-queue").onclick = () => {
 $("btn-save-api").onclick = () => {
   state.apiBase = $("api-url-input").value.trim().replace(/\/+$/, "") || DEFAULT_API_BASE;
   localStorage.setItem("pvlm_api_base", state.apiBase);
-  setStatus("API URL saved.");
+  setStatus("API URL saved.", "success");
 };
 
 $("btn-open-donate").onclick = openDonateModal;
@@ -504,11 +507,16 @@ $("modal-backdrop").onclick = (e) => {
   if (e.target === $("modal-backdrop")) closeModal();
 };
 
-// Interactive Mobile Phone Frame Mockup Switcher (APK page)
+// Real Phone Screenshot Carousel (APK page)
+let ssIdx = 0;
+const ssCount = 6;
+function showScreenshot(idx) {
+  ssIdx = (idx + ssCount) % ssCount;
+  document.querySelectorAll(".mock-dot").forEach((b) => b.classList.toggle("active", Number(b.dataset.go) === ssIdx));
+  document.querySelectorAll(".ss-img").forEach((img) => img.classList.toggle("active", Number(img.dataset.ss) === ssIdx));
+}
 document.querySelectorAll(".mock-dot").forEach((btn) => {
-  btn.onclick = () => {
-    const idx = btn.dataset.go;
-    document.querySelectorAll(".mock-dot").forEach((b) => b.classList.toggle("active", b === btn));
-    document.querySelectorAll(".mock-screen").forEach((s) => s.classList.toggle("active", s.dataset.mock === idx));
-  };
+  btn.onclick = () => showScreenshot(Number(btn.dataset.go));
 });
+$("ss-prev").onclick = () => showScreenshot(ssIdx - 1);
+$("ss-next").onclick = () => showScreenshot(ssIdx + 1);

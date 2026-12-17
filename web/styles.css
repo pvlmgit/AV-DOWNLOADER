@@ -278,6 +278,16 @@ body {
   animation: toastIn 200ms var(--ease);
 }
 .toast.error { border-color: var(--error); color: var(--error); }
+.toast.success {
+  border-color: #22c55e;
+  background: color-mix(in srgb, #22c55e 16%, var(--bg-surface));
+  color: #22c55e;
+}
+[data-theme="light"] .toast.success {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #15803d;
+}
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 .empty-msg { padding: 28px; text-align: center; font-size: 14px; color: var(--text-secondary); }
@@ -296,7 +306,11 @@ body {
 .modal-sheet {
   width: min(100%, 480px); max-height: 86dvh; overflow-y: auto;
   background: var(--bg-surface); border-radius: 24px; padding: 22px;
+  scrollbar-width: none; -ms-overflow-style: none;
 }
+.modal-sheet::-webkit-scrollbar,
+.modal-sheet *::-webkit-scrollbar { display: none; }
+.modal-sheet * { scrollbar-width: none; -ms-overflow-style: none; }
 .qr-img { width: 100%; max-height: 58dvh; object-fit: contain; background: #fff; border-radius: 16px; padding: 6px; }
 .check-item {
   display: flex; align-items: center; gap: 12px; padding: 11px 6px;
@@ -337,144 +351,78 @@ body {
   font-size: 12px; color: var(--text-secondary);
 }
 
-/* Android APK Showcase (LocalDrop-style) */
+/* Android APK Showcase (Professional LocalDrop-style) */
 .apk-hero {
-  display: grid; grid-template-columns: 1.15fr 0.85fr;
-  gap: 28px; align-items: center; margin-bottom: 24px;
+  display: grid; grid-template-columns: 1.1fr 0.9fr;
+  gap: 32px; align-items: center; margin-bottom: 28px;
 }
+.apk-spec-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .apk-badge {
-  display: inline-block; padding: 6px 12px; border-radius: 999px;
+  display: inline-block; padding: 5px 12px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent);
-  font-size: 12px; font-weight: 600;
+  font-size: 12px; font-weight: 700;
 }
+.apk-spec-pill {
+  display: inline-block; padding: 5px 11px; border-radius: 999px;
+  background: var(--bg-surface); color: var(--text-secondary);
+  font-size: 12px; font-weight: 600; border: 1px solid var(--divider);
+}
+.apk-heading { margin-top: 14px; font-size: 34px; line-height: 1.14; }
 .apk-lead {
-  margin: 12px 0 20px; font-size: 15px; line-height: 1.55; color: var(--text-secondary);
+  margin: 14px 0 22px; font-size: 15px; line-height: 1.6; color: var(--text-secondary);
 }
 .apk-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.apk-dl-btn, .apk-gh-btn { text-decoration: none; padding: 0 22px; }
+.apk-trust-row {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;
+  font-size: 12px; color: var(--text-secondary);
+}
 
-.phone-showcase { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.phone-showcase { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.phone-stage { display: flex; align-items: center; gap: 12px; }
+.ss-nav-btn {
+  width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--divider);
+  background: var(--bg-surface); color: var(--text-primary);
+  font-size: 20px; line-height: 1; display: grid; place-items: center;
+  cursor: pointer; transition: background 150ms var(--ease);
+}
+.ss-nav-btn:hover { background: var(--bg-pressed); }
+
 .phone-frame {
-  width: 248px; height: 486px; border-radius: 38px;
-  background: #0a0a0c; border: 6px solid #26262c;
-  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.55);
-  position: relative; padding: 12px 12px 16px;
-  display: flex; flex-direction: column; overflow: hidden;
+  width: 244px; height: 516px; border-radius: 40px;
+  background: #0b0b0e; border: 7px solid #282830;
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  position: relative; padding: 5px; overflow: hidden;
 }
 .phone-camera {
-  width: 11px; height: 11px; border-radius: 999px; background: #1c1c22;
-  border: 1px solid #333; margin: 2px auto 6px;
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  width: 10px; height: 10px; border-radius: 999px; background: #0d0d10;
+  border: 1px solid rgba(255, 255, 255, 0.14); z-index: 4;
 }
-.phone-status {
-  display: flex; justify-content: space-between; padding: 0 6px 8px;
-  font-size: 10px; font-weight: 600; color: rgba(255, 255, 255, 0.72);
+.phone-screen-real {
+  width: 100%; height: 100%; border-radius: 31px; overflow: hidden;
+  background: #000; position: relative;
 }
-.phone-screen {
-  flex: 1; background: #000; border-radius: 22px; overflow: hidden;
-  position: relative; color: #e6e1e5; padding: 12px;
-  display: flex; flex-direction: column;
+.ss-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; opacity: 0; pointer-events: none;
+  transition: opacity 240ms var(--ease);
 }
-.phone-home-bar {
-  width: 84px; height: 4px; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.32); margin: 10px auto 0;
-}
+.ss-img.active { opacity: 1; }
 
-.mock-screen { display: none; flex-direction: column; gap: 9px; height: 100%; }
-.mock-screen.active { display: flex; animation: viewIn 200ms var(--ease); }
-.mock-head { display: flex; align-items: center; gap: 8px; }
-.mock-logo {
-  width: 28px; height: 28px; border-radius: 8px; background: var(--accent);
-  display: grid; place-items: center; flex-shrink: 0;
-}
-.mock-app-name { font-size: 10.5px; font-weight: 800; letter-spacing: -0.2px; }
-.mock-app-sub { font-size: 8.5px; color: #a1a1aa; }
-.mock-input {
-  background: #1c1c1c; border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px; padding: 8px 10px; font-size: 9.5px; color: #a1a1aa;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.mock-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-.mock-card {
-  background: #1c1c1c; border-radius: 12px; padding: 10px 8px;
-  border: 1px solid transparent;
-}
-.mock-card.active { background: #1a2c3d; border-color: var(--accent); }
-.mock-c-title { font-size: 11px; font-weight: 700; }
-.mock-c-sub { font-size: 8.5px; color: #a1a1aa; margin-top: 2px; }
-.mock-pills { display: flex; gap: 5px; }
-.mock-pills span {
-  flex: 1; text-align: center; padding: 5px 0; border-radius: 999px;
-  background: #1c1c1c; font-size: 8.5px; font-weight: 600; color: #a1a1aa;
-}
-.mock-pills span.active { background: var(--accent); color: #fff; }
-.mock-cta {
-  text-align: center; padding: 10px; border-radius: 999px;
-  background: var(--accent); color: #fff; font-size: 11px; font-weight: 700;
-}
-.mock-nav {
-  margin-top: auto; display: flex; justify-content: space-around;
-  background: rgba(28, 28, 28, 0.9); border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px; padding: 6px 4px; font-size: 8px; font-weight: 600; color: #a1a1aa;
-}
-.mock-nav span.active { color: var(--accent); }
-
-.mock-yt-bar {
-  background: #1c1c1c; border-radius: 8px; padding: 6px 8px;
-  font-size: 9.5px; font-weight: 600; text-align: center;
-}
-.mock-yt-player {
-  height: 118px; border-radius: 12px;
-  background: linear-gradient(135deg, #1f2937, #0f172a);
-  display: grid; place-items: center;
-}
-.mock-play-tri {
-  width: 0; height: 0; border-left: 18px solid #fff;
-  border-top: 11px solid transparent; border-bottom: 11px solid transparent;
-}
-.mock-yt-title { font-size: 11px; font-weight: 700; }
-.mock-yt-sub { font-size: 9px; color: #a1a1aa; margin-top: -4px; }
-.mock-fab-col {
-  margin-top: auto; align-self: flex-end;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
-}
-.mock-fab-sm {
-  background: #1c1c1c; border: 1px solid var(--accent); color: #fff;
-  padding: 4px 9px; border-radius: 999px; font-size: 8.5px; font-weight: 600;
-}
-.mock-fab-lg {
-  background: var(--accent); color: #fff;
-  padding: 6px 13px; border-radius: 999px; font-size: 9.5px; font-weight: 700;
-}
-
-.mock-music {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 45%, #121216), #09090b);
-  border-radius: 14px; padding: 14px 10px; align-items: center; text-align: center;
-}
-.mock-now-lbl { font-size: 7.5px; letter-spacing: 1px; font-weight: 700; color: rgba(255, 255, 255, 0.7); }
-.mock-album {
-  width: 116px; height: 116px; border-radius: 16px; margin: 12px auto 6px;
-  background: linear-gradient(135deg, var(--accent), #181820);
-  display: grid; place-items: center; box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
-}
-.mock-song { font-size: 12px; font-weight: 800; color: #fff; }
-.mock-artist { font-size: 9px; color: rgba(255, 255, 255, 0.7); margin-top: -4px; }
-.mock-bar { width: 100%; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.25); margin-top: 8px; }
-.mock-bar-fill { width: 58%; height: 100%; border-radius: 999px; background: #fff; }
-.mock-controls {
-  display: flex; align-items: center; justify-content: center; gap: 16px;
-  margin-top: 10px; font-size: 11px; color: #fff;
-}
-.mock-play-btn {
-  width: 34px; height: 34px; border-radius: 999px; background: #fff; color: #000;
-  display: grid; place-items: center; font-weight: 800; font-size: 10px;
-}
-
-.mock-dots { display: flex; gap: 6px; }
+.mock-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .mock-dot {
   border: none; border-radius: 999px; padding: 6px 12px;
   background: var(--bg-surface); color: var(--text-secondary);
   font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: background 180ms var(--ease), color 180ms var(--ease);
 }
+.mock-dot:hover { background: var(--bg-pressed); }
 .mock-dot.active { background: var(--accent-soft); color: var(--accent); }
+
+.apk-bottom-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start;
+}
 
 .step-num {
   width: 24px; height: 24px; border-radius: 999px; flex-shrink: 0;
@@ -486,7 +434,8 @@ body {
 
 /* Mobile Breakpoint (< 768px) */
 @media (max-width: 767px) {
-  .apk-hero { grid-template-columns: 1fr; text-align: left; }
+  .apk-hero, .apk-bottom-grid { grid-template-columns: 1fr; }
+  .apk-heading { font-size: 28px; }
   .side-rail { display: none; }
   .mobile-header {
     display: flex; align-items: center; justify-content: space-between;
