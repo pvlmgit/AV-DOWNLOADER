@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.pvlm.av.downloader.App
 import com.pvlm.av.downloader.BuildConfig
 import com.pvlm.av.downloader.ui.common.LocalDarkTheme
+import com.pvlm.av.downloader.ui.component.AdBanner
 import com.pvlm.av.downloader.ui.component.OneUIChevron
 import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
@@ -372,6 +373,11 @@ fun PvlmSettingsPage() {
                     trailing = {},
                 )
             }
+        }
+
+        item(key = "settings_ad") {
+            Spacer(Modifier.height(16.dp))
+            AdBanner(applyNavBarsPadding = false)
         }
     }
 }

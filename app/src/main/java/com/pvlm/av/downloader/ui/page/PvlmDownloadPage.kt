@@ -75,6 +75,7 @@ import com.pvlm.av.downloader.database.objects.DownloadedVideoInfo
 import com.pvlm.av.downloader.download.DownloaderV2
 import com.pvlm.av.downloader.download.Task
 import com.pvlm.av.downloader.download.Task.DownloadState
+import com.pvlm.av.downloader.ui.component.AdBanner
 import com.pvlm.av.downloader.ui.component.AdManager
 import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
@@ -461,6 +462,7 @@ fun PvlmDownloadPage(
                                         )
                                     } else {
                                         showDownloadPopupNotification(context, isAudio)
+                                        context.makeToast("Added to Queue")
                                         dialogViewModel.postAction(
                                             Action.DownloadWithPreset(
                                                 urlList = listOf(trimmedUrl),
@@ -496,32 +498,14 @@ fun PvlmDownloadPage(
                 }
             }
 
-            // Active Downloads Section
-            if (activeTasks.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "Active downloads",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
-                }
-                items(activeTasks, key = { it.key.id }) { (task, state) ->
-                    OneUiActiveTaskCard(
-                        task = task,
-                        state = state,
-                        onCancel = { downloader.cancel(task) },
-                        onRestart = { downloader.restart(task) },
-                        onRemove = { downloader.remove(task) },
-                        onOpen = { path ->
-                            FileUtil.openFile(path) { context.makeToast("Cannot open file") }
-                        },
-                    )
+            // Inline AdBanner inside the list (not floating over bottom nav)
+            if (!hasActiveDownloads) {
+                item(key = "dl_ad_banner") {
+                    AdBanner(applyNavBarsPadding = false)
                 }
             }
 
-            // Recent Downloads Section
+            // Recent Downloads Section (all active progress lives cleanly in Queue tab)
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),

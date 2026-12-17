@@ -80,10 +80,12 @@ fun AppEntry(
         }
     }
 
-    val hasActiveDownloads =
-        downloader.getTaskStateMap().values.any {
+    val activeQueueCount =
+        downloader.getTaskStateMap().values.count {
             it.downloadState is DownloadState.Running ||
-                it.downloadState is DownloadState.FetchingInfo
+                it.downloadState is DownloadState.FetchingInfo ||
+                it.downloadState is DownloadState.Idle ||
+                it.downloadState is DownloadState.ReadyWithInfo
         }
 
     PermissionGate {
@@ -105,21 +107,15 @@ fun AppEntry(
                 animatedComposable(Route.SETTINGS_PAGE) { PvlmSettingsPage() }
             }
 
-            // Truly floating glass bottom bar + AdMob banner overlay
-            Column(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (!hasActiveDownloads) {
-                    AdBanner(applyNavBarsPadding = false)
-                }
-                if (currentRoute in OneUiTabs.map { it.route }) {
-                    OneUIFloatingTabBar(
-                        items = OneUiTabs,
-                        currentRoute = currentRoute,
-                        onSelect = navigateToTab,
-                    )
-                }
+            // Truly floating blurred Samsung-style bottom nav (no floating AdBanner)
+            if (currentRoute in OneUiTabs.map { it.route }) {
+                OneUIFloatingTabBar(
+                    items = OneUiTabs,
+                    currentRoute = currentRoute,
+                    onSelect = navigateToTab,
+                    badgeCounts = mapOf(Route.TASK_LIST to activeQueueCount),
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
 
             YtdlpUpdater()

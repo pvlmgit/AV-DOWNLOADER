@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pvlm.av.downloader.ui.component.OneUIEasing
+import com.pvlm.av.downloader.ui.component.AdBanner
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
 import com.pvlm.av.downloader.ui.component.OneUIPaginationBar
@@ -280,6 +281,9 @@ fun PvlmFilesPage() {
                     onPrev = { page = (safePage - 1).coerceAtLeast(0) },
                     onNext = { page = (safePage + 1).coerceAtMost(totalPages - 1) },
                 )
+            }
+            item(key = "files_ad") {
+                AdBanner(applyNavBarsPadding = false)
             }
         }
     }

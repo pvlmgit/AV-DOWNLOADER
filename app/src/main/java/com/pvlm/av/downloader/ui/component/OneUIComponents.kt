@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -85,16 +86,16 @@ fun oneUILazyItemShape(index: Int, lastIndex: Int): RoundedCornerShape {
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
-/** Silky zero-allocation iOS rubber-band overscroll bounce */
-fun Modifier.iosRubberBand(maxOffsetPx: Float = 72f): Modifier = composed {
+/** Rich iOS-style rubber-band overscroll bounce */
+fun Modifier.iosRubberBand(maxOffsetPx: Float = 180f): Modifier = composed {
     var targetOffset by remember { mutableFloatStateOf(0f) }
     val animatedOffset by
         animateFloatAsState(
             targetValue = targetOffset,
             animationSpec =
                 spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMedium,
+                    dampingRatio = 0.78f,
+                    stiffness = Spring.StiffnessMediumLow,
                 ),
             label = "rubberBand",
         )
@@ -106,7 +107,8 @@ fun Modifier.iosRubberBand(maxOffsetPx: Float = 72f): Modifier = composed {
                 source: NestedScrollSource,
             ): Offset {
                 if (source == NestedScrollSource.UserInput && available.y != 0f) {
-                    targetOffset = (targetOffset + available.y * 0.25f).coerceIn(-maxOffsetPx, maxOffsetPx)
+                    val resistance = 1f - (kotlin.math.abs(targetOffset) / (maxOffsetPx * 1.35f)).coerceIn(0f, 0.75f)
+                    targetOffset = (targetOffset + available.y * 0.48f * resistance).coerceIn(-maxOffsetPx, maxOffsetPx)
                 }
                 return Offset.Zero
             }
@@ -297,64 +299,99 @@ fun OneUIFloatingTabBar(
     items: List<OneUITabItem>,
     currentRoute: String,
     onSelect: (String) -> Unit,
+    badgeCounts: Map<String, Int> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     val extras = LocalOneUIExtras.current
-    Row(
+    Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 28.dp, vertical = 14.dp)
                 .height(64.dp)
-                .shadow(4.dp, RoundedCornerShape(999.dp), clip = false)
+                .shadow(6.dp, RoundedCornerShape(999.dp), clip = false)
                 .clip(RoundedCornerShape(999.dp))
-                .background(extras.glassBackground)
-                .border(1.dp, extras.glassBorder, RoundedCornerShape(999.dp))
-                .padding(horizontal = 6.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        items.forEach { item ->
-            val selected = currentRoute == item.route
-            val pillBg by
-                animateColorAsState(
-                    targetValue = if (selected) extras.accentSoft else Color.Transparent,
-                    animationSpec = tween(220, easing = OneUIEasing),
-                    label = "tabPill",
-                )
-            val tint by
-                animateColorAsState(
-                    targetValue =
-                        if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    animationSpec = tween(220, easing = OneUIEasing),
-                    label = "tabTint",
-                )
-            Column(
-                modifier =
-                    Modifier.weight(1f)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(pillBg)
-                        .clickable { onSelect(item.route) }
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Icon(
-                    imageVector = if (selected) item.selectedIcon else item.icon,
-                    contentDescription = item.label,
-                    tint = tint,
-                    modifier = Modifier.size(22.dp),
-                )
-                Text(
-                    text = item.label,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.2.sp,
-                    lineHeight = 12.sp,
-                    color = tint,
-                )
+        // Frosted glass blur backdrop
+        Box(
+            modifier =
+                Modifier.matchParentSize()
+                    .background(extras.glassBackground)
+                    .blur(18.dp)
+        )
+        // Crisp foreground border + tabs
+        Row(
+            modifier =
+                Modifier.matchParentSize()
+                    .border(1.dp, extras.glassBorder, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEach { item ->
+                val selected = currentRoute == item.route
+                val badge = badgeCounts[item.route] ?: 0
+                val pillBg by
+                    animateColorAsState(
+                        targetValue = if (selected) extras.accentSoft else Color.Transparent,
+                        animationSpec = tween(200, easing = OneUIEasing),
+                        label = "tabPill",
+                    )
+                val tint by
+                    animateColorAsState(
+                        targetValue =
+                            if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = tween(200, easing = OneUIEasing),
+                        label = "tabTint",
+                    )
+                Column(
+                    modifier =
+                        Modifier.weight(1f)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(pillBg)
+                            .clickable { onSelect(item.route) }
+                            .padding(vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        Icon(
+                            imageVector = if (selected) item.selectedIcon else item.icon,
+                            contentDescription = item.label,
+                            tint = tint,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        if (badge > 0) {
+                            Box(
+                                modifier =
+                                    Modifier.offset(x = 8.dp, y = (-4).dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary)
+                                        .padding(horizontal = 4.5.dp, vertical = 0.5.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = if (badge > 99) "99+" else "$badge",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 11.sp,
+                                    color = Color.White,
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = item.label,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.2.sp,
+                        lineHeight = 12.sp,
+                        maxLines = 1,
+                        color = tint,
+                    )
+                }
             }
         }
     }
