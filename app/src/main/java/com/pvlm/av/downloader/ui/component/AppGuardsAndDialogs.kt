@@ -414,6 +414,7 @@ fun FeedbackRatingDialog(onDismiss: () -> Unit) {
                                                         "apikey",
                                                         "sb_publishable_s70OdQer2bKBHq4CbOCNHQ_pv7SfbcF",
                                                     )
+                                                    setRequestProperty("Accept", "application/json")
                                                     setRequestProperty(
                                                         "Content-Type",
                                                         "application/json",
@@ -558,13 +559,13 @@ fun DonateDialog(onDismiss: () -> Unit) {
                     }
                 }
 
-                // Large pure white scan-safe QR frame (tap for fullscreen)
+                // Tall scan-safe QR frame sized for portrait QR cards (tap for fullscreen)
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = Color.White,
                     modifier =
                         Modifier.fillMaxWidth()
-                            .aspectRatio(1f)
+                            .height(380.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .clickable { showFullscreenQr = true },
                 ) {
@@ -572,7 +573,7 @@ fun DonateDialog(onDismiss: () -> Unit) {
                         painter = painterResource(id = tabs[selectedTab].second),
                         contentDescription = "${tabs[selectedTab].first} QR Code",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize().padding(8.dp),
+                        modifier = Modifier.fillMaxSize().padding(4.dp),
                     )
                 }
 
@@ -638,41 +639,30 @@ fun DonateDialog(onDismiss: () -> Unit) {
                     Modifier.fillMaxSize()
                         .background(Color.White)
                         .clickable { showFullscreenQr = false }
-                        .statusBarsPadding()
-                        .padding(16.dp),
+                        .statusBarsPadding(),
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = tabs[selectedTab].first,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF111111),
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Image(
-                        painter = painterResource(id = tabs[selectedTab].second),
-                        contentDescription = "${tabs[selectedTab].first} QR Fullscreen",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = "Tap anywhere to close",
-                        fontSize = 13.sp,
-                        color = Color(0xFF666666),
-                    )
-                }
+                Image(
+                    painter = painterResource(id = tabs[selectedTab].second),
+                    contentDescription = "${tabs[selectedTab].first} QR Fullscreen",
+                    contentScale = ContentScale.Fit,
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .padding(top = 48.dp, bottom = 36.dp, start = 4.dp, end = 4.dp),
+                )
+                Text(
+                    text = "${tabs[selectedTab].first} · Tap anywhere to close",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF333333),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
+                )
                 Surface(
                     shape = CircleShape,
                     color = Color(0xFFF0F0F0),
                     modifier =
                         Modifier.align(Alignment.TopEnd)
-                            .padding(top = 8.dp, end = 4.dp)
-                            .size(42.dp)
+                            .padding(top = 8.dp, end = 12.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
                             .clickable { showFullscreenQr = false },
                 ) {
