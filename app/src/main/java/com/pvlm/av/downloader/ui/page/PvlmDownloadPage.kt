@@ -41,6 +41,8 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -114,6 +116,7 @@ fun PvlmDownloadPage(
     var isAudio by rememberSaveable { mutableStateOf(false) }
     var videoRes by rememberSaveable { mutableIntStateOf(RES_HIGHEST) }
     var audioQual by rememberSaveable { mutableIntStateOf(HIGH) }
+    var isPlaylistMode by rememberSaveable { mutableStateOf(false) }
 
     val selectionState by dialogViewModel.selectionStateFlow.collectAsStateWithLifecycle()
     val sheetState by dialogViewModel.sheetStateFlow.collectAsStateWithLifecycle()
@@ -134,7 +137,15 @@ fun PvlmDownloadPage(
     val isPlaylistUrl =
         isUrlValid &&
             (trimmedUrl.contains("list=", ignoreCase = true) ||
-                trimmedUrl.contains("/playlist", ignoreCase = true))
+                trimmedUrl.contains("/playlist", ignoreCase = true) ||
+                trimmedUrl.contains("/sets/", ignoreCase = true) ||
+                trimmedUrl.contains("/album/", ignoreCase = true) ||
+                trimmedUrl.contains("/albums/", ignoreCase = true))
+
+    LaunchedEffect(trimmedUrl) {
+        if (isPlaylistUrl) isPlaylistMode = true
+        else if (trimmedUrl.isEmpty()) isPlaylistMode = false
+    }
 
     fun buildPreferences(): DownloadUtil.DownloadPreferences {
         return DownloadUtil.DownloadPreferences.createFromPreferences().copy(
@@ -357,31 +368,72 @@ fun PvlmDownloadPage(
                             }
                         }
 
-                        AnimatedVisibility(
-                            visible = isPlaylistUrl,
-                            enter = fadeIn(),
-                            exit = fadeOut(),
+                        // Playlist Checkbox + Scan Playlist Row
+                        Row(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { isPlaylistMode = !isPlaylistMode }
+                                    .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            OutlinedButton(
-                                onClick = {
-                                    dialogViewModel.postAction(
-                                        Action.FetchPlaylist(
-                                            url = trimmedUrl,
-                                            preferences = buildPreferences().copy(downloadPlaylist = true),
-                                        )
-                                    )
-                                },
-                                shape = CircleShape,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                                contentPadding = PaddingValues(vertical = 12.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = "Download Playlist",
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.primary,
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = isPlaylistMode,
+                                    onCheckedChange = { isPlaylistMode = it },
+                                    colors =
+                                        CheckboxDefaults.colors(
+                                            checkedColor = MaterialTheme.colorScheme.primary
+                                        ),
                                 )
+                                Column {
+                                    Text(
+                                        text = "Playlist mode",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text =
+                                            if (isPlaylistUrl) "Playlist detected · tap Scan to select items"
+                                            else "Scan & select multiple videos",
+                                        fontSize = 12.sp,
+                                        color =
+                                            if (isPlaylistUrl) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            if (isPlaylistMode || isPlaylistUrl) {
+                                OutlinedButton(
+                                    onClick = {
+                                        if (!isUrlValid) {
+                                            context.makeToast("Paste a valid playlist link first")
+                                        } else {
+                                            dialogViewModel.postAction(
+                                                Action.FetchPlaylist(
+                                                    url = trimmedUrl,
+                                                    preferences =
+                                                        buildPreferences().copy(
+                                                            downloadPlaylist = true
+                                                        ),
+                                                )
+                                            )
+                                        }
+                                    },
+                                    shape = CircleShape,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                                    contentPadding =
+                                        PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        text = "Scan",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
                         }
 
@@ -419,6 +471,14 @@ fun PvlmDownloadPage(
                                 onClick = {
                                     if (!isUrlValid) {
                                         context.makeToast("Paste a valid link first")
+                                    } else if (isPlaylistMode) {
+                                        dialogViewModel.postAction(
+                                            Action.FetchPlaylist(
+                                                url = trimmedUrl,
+                                                preferences =
+                                                    buildPreferences().copy(downloadPlaylist = true),
+                                            )
+                                        )
                                     } else {
                                         showDownloadPopupNotification(context, isAudio)
                                         dialogViewModel.postAction(
@@ -446,7 +506,7 @@ fun PvlmDownloadPage(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Download",
+                                    text = if (isPlaylistMode) "Scan Playlist" else "Download",
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 15.sp,
                                 )

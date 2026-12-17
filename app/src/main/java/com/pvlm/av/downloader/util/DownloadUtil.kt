@@ -144,9 +144,13 @@ object DownloadUtil {
         preferences: DownloadPreferences = DownloadPreferences.createFromPreferences(),
     ): Result<VideoInfo> {
         val normalizedUrl =
-            Regex("""[?&]list=RD([A-Za-z0-9_-]{11})""").find(url)?.groupValues?.getOrNull(1)?.let {
-                "https://youtu.be/$it"
-            } ?: url
+            if (!preferences.downloadPlaylist && playlistIndex == null) {
+                Regex("""[?&]list=RD([A-Za-z0-9_-]{11})""")
+                    .find(url)
+                    ?.groupValues
+                    ?.getOrNull(1)
+                    ?.let { "https://youtu.be/$it" } ?: url
+            } else url
         with(preferences) {
             val request =
                 YoutubeDLRequest(normalizedUrl).apply {
