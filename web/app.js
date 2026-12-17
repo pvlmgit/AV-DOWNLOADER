@@ -4,7 +4,7 @@ const IS_LOCAL = location.hostname === "localhost" || location.hostname === "127
 const DEFAULT_API_BASE = IS_LOCAL ? `http://${location.hostname}:8095` : "https://avdl-api.pvlm.site";
 
 const ACCENTS = [
-  { name: "One UI Blue", dark: "#42A5F5", light: "#1976D2", darkSoft: "#1A2C3D", lightSoft: "#E3F0FD" },
+  { name: "Cobalt Blue", dark: "#42A5F5", light: "#1976D2", darkSoft: "#1A2C3D", lightSoft: "#E3F0FD" },
   { name: "Emerald", dark: "#10B981", light: "#059669", darkSoft: "#112E26", lightSoft: "#D1FAE5" },
   { name: "Violet", dark: "#8B5CF6", light: "#7C3AED", darkSoft: "#271E42", lightSoft: "#EDE9FE" },
   { name: "Rose", dark: "#F43F5E", light: "#E11D48", darkSoft: "#3A1822", lightSoft: "#FFE4E6" },
@@ -419,7 +419,6 @@ function openFeedbackModal() {
 applyTheme();
 renderQuality();
 renderQueue();
-$("api-url-input").value = state.apiBase;
 
 $("accent-dots").innerHTML = ACCENTS.map(
   (a, i) => `<button class="accent-dot ${i === state.accentIdx ? "selected" : ""}" data-a="${i}" style="background:${a.dark}" title="${a.name}" type="button"></button>`
@@ -488,12 +487,6 @@ $("btn-download").onclick = () => {
 $("btn-clear-queue").onclick = () => {
   state.queue = state.queue.filter((q) => q.status === "Downloading");
   renderQueue();
-};
-
-$("btn-save-api").onclick = () => {
-  state.apiBase = $("api-url-input").value.trim().replace(/\/+$/, "") || DEFAULT_API_BASE;
-  localStorage.setItem("pvlm_api_base", state.apiBase);
-  setStatus("API URL saved.", "success");
 };
 
 $("btn-open-donate").onclick = openDonateModal;
