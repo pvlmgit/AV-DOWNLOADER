@@ -689,6 +689,28 @@ if (initialUrlParam) {
     history.replaceState(null, "", "/");
   } catch {}
   handleExternalAutoFormats(initialUrlParam);
+} else if (!sessionStorage.getItem("avdl_pause_seen")) {
+  sessionStorage.setItem("avdl_pause_seen", "1");
+  openModal(`
+    <div style="text-align:center;">
+      <div class="prog-ring" style="margin-bottom:12px;">
+        <svg class="ic" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/></svg>
+      </div>
+      <h3 style="margin:0 0 6px;font-size:19px;">Development Paused</h3>
+      <p class="caption" style="margin:0 0 18px;font-size:13.5px;line-height:1.55;">
+        Web server upgrades are temporarily paused. Some web downloads may be unavailable right now. For full, uninterrupted YouTube &amp; playlist downloads, use the Android App.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="pause-apk" class="btn-primary" type="button">Get Android App</button>
+        <button id="pause-close" class="btn-secondary" type="button">Continue to Web</button>
+      </div>
+    </div>
+  `);
+  $("pause-apk").onclick = () => {
+    closeModal();
+    switchTab("apk");
+  };
+  $("pause-close").onclick = closeModal;
 }
 
 $("accent-dots").innerHTML = ACCENTS.map(
