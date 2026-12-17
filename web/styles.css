@@ -485,6 +485,7 @@ body {
 }
 
 .hidden { display: none !important; }
+.mobile-only-row { display: none !important; }
 
 .q-prog-track {
   width: 100%; height: 4px; border-radius: 999px; margin-top: 6px;
@@ -531,6 +532,7 @@ body {
 
 /* Mobile Breakpoint (< 768px) */
 @media (max-width: 767px) {
+  .mobile-only-row { display: flex !important; }
   .apk-hero, .apk-bottom-grid { grid-template-columns: 1fr; }
   .apk-copy { text-align: center; }
   .apk-actions { justify-content: center; }

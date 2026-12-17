@@ -72,7 +72,18 @@
   };
 
   document.getElementById("pvlm-btn-open").onclick = () => {
-    window.open(`${WEB_APP}/?url=${encodeURIComponent(location.href)}`, "_blank", "noopener");
+    const targetUrl = location.href;
+    const openSite = () => window.open(`${WEB_APP}/`, "_blank", "noopener");
+    try {
+      if (chrome.storage?.local) {
+        chrome.storage.local.set(
+          { pvlm_pending_url: targetUrl, pvlm_pending_ts: Date.now() },
+          openSite
+        );
+        return;
+      }
+    } catch {}
+    openSite();
   };
 
   document.getElementById("pvlm-btn-dl").onclick = async () => {

@@ -1,13 +1,17 @@
 {
   "manifest_version": 3,
   "name": "PVLM AV DOWNLOADER",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Floating 1-click MP4 & MP3 download button on YouTube powered by PVLM AV DOWNLOADER.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://avdl-api.pvlm.site/*",
     "https://*.youtube.com/*"
   ],
+  "icons": {
+    "48": "icon-128.png",
+    "128": "icon-128.png"
+  },
   "browser_specific_settings": {
     "gecko": {
       "id": "avdl@pvlm.site",
@@ -16,13 +20,22 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "PVLM AV DOWNLOADER"
+    "default_title": "PVLM AV DOWNLOADER",
+    "default_icon": {
+      "48": "icon-128.png",
+      "128": "icon-128.png"
+    }
   },
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
       "js": ["content.js"],
       "css": ["content.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://avdl.pvlm.site/*", "http://localhost:8787/*"],
+      "js": ["bridge.js"],
       "run_at": "document_idle"
     }
   ]

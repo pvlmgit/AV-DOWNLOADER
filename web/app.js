@@ -566,15 +566,70 @@ function openFeedbackModal() {
   render();
 }
 
+function openExtensionModal() {
+  openModal(`
+    <h3 style="margin:0 0 4px;">Browser Extension</h3>
+    <p class="caption" style="margin:0 0 14px;">Adds a floating MP4 / MP3 / Formats button directly on YouTube.</p>
+    <a class="btn-primary" href="assets/pvlm-youtube-extension.zip" download="pvlm-youtube-extension.zip" style="text-decoration:none;width:100%;margin-bottom:14px;">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 19h16"/></svg>
+      <span>Download Extension (.zip)</span>
+    </a>
+    <div class="group-card" style="background:var(--bg-primary);margin-bottom:14px;">
+      <div class="oneui-row">
+        <span class="step-num">1</span>
+        <div class="row-copy">
+          <div class="row-title">Unzip the folder</div>
+          <div class="row-sub">Extract pvlm-youtube-extension.zip anywhere on your PC</div>
+        </div>
+      </div>
+      <div class="oneui-row">
+        <span class="step-num">2</span>
+        <div class="row-copy">
+          <div class="row-title">Open Extensions page</div>
+          <div class="row-sub">Go to chrome://extensions (or edge://extensions) &amp; enable Developer mode</div>
+        </div>
+      </div>
+      <div class="oneui-row last">
+        <span class="step-num">3</span>
+        <div class="row-copy">
+          <div class="row-title">Load unpacked</div>
+          <div class="row-sub">Click Load unpacked and select the extracted folder</div>
+        </div>
+      </div>
+    </div>
+    <button id="ext-close" class="btn-secondary" style="width:100%;" type="button">Close</button>
+  `);
+  $("ext-close").onclick = closeModal;
+}
+
+function handleExternalAutoFormats(url) {
+  if (!url) return;
+  switchTab("home");
+  $("url-input").value = url;
+  state.playlistTouched = false;
+  syncPlaylistUi();
+  const isPurePlaylist = url.toLowerCase().includes("/playlist?list=");
+  scanInfo(url, isPurePlaylist);
+}
+
 // Init
 applyTheme();
 renderQuality();
 renderQueue();
 
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin) return;
+  if (e.data && e.data.type === "PVLM_EXT_AUTO_FORMATS" && e.data.url) {
+    handleExternalAutoFormats(e.data.url);
+  }
+});
+
 const initialUrlParam = new URLSearchParams(location.search).get("url");
 if (initialUrlParam) {
-  $("url-input").value = initialUrlParam;
-  syncPlaylistUi();
+  try {
+    history.replaceState(null, "", "/");
+  } catch {}
+  handleExternalAutoFormats(initialUrlParam);
 }
 
 $("accent-dots").innerHTML = ACCENTS.map(
@@ -665,6 +720,8 @@ $("btn-clear-queue").onclick = () => {
 
 $("btn-open-donate").onclick = openDonateModal;
 $("btn-open-feedback").onclick = openFeedbackModal;
+$("btn-nav-extension").onclick = openExtensionModal;
+$("btn-mob-extension").onclick = openExtensionModal;
 $("toast").onclick = () => setStatus("");
 const cancelActiveJob = () => {
   if (activeAbort) activeAbort.abort();
