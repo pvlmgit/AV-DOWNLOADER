@@ -498,13 +498,13 @@ fun DonateDialog(onDismiss: () -> Unit) {
                     )
                 }
                 Text(
-                    text = "Support the Developer",
+                    text = "Scan QR Code to Support",
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Scan QR to support Prince Vic Lacson Mayordo and help keep PVLM AV DOWNLOADER updated.",
+                    text = "Scan using GCash, Maya, or your banking app to buy Prince Vic Lacson Mayordo a coffee.",
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
                     textAlign = TextAlign.Center,
@@ -513,7 +513,7 @@ fun DonateDialog(onDismiss: () -> Unit) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = Color.White,
-                    modifier = Modifier.size(200.dp),
+                    modifier = Modifier.size(220.dp),
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.qr_donate),
@@ -521,25 +521,6 @@ fun DonateDialog(onDismiss: () -> Unit) {
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize().padding(10.dp),
                     )
-                }
-                Button(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse("https://pvlm.site"))
-                            )
-                        }
-                        onDismiss()
-                    },
-                    shape = CircleShape,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = Color.White,
-                        ),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Donate / Visit pvlm.site", fontWeight = FontWeight.SemiBold)
                 }
                 TextButton(onClick = onDismiss) {
                     Text("Close", color = MaterialTheme.colorScheme.onSurfaceVariant)

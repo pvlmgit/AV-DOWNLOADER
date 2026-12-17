@@ -29,8 +29,10 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
-import android.content.Intent
-import android.net.Uri
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.window.Dialog
 import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material.icons.outlined.SettingsBrightness
@@ -87,6 +89,7 @@ fun PvlmSettingsPage() {
     var currentDir by remember { mutableStateOf(App.videoDownloadDir) }
     var showDonate by remember { mutableStateOf(false) }
     var showFeedback by remember { mutableStateOf(false) }
+    var showLicenses by remember { mutableStateOf(false) }
 
     val folderPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -367,14 +370,14 @@ fun PvlmSettingsPage() {
             }
         }
 
-        // About & Open-Source Attribution Group (GPL-3.0 compliant)
+        // About & Open-Source Attribution Group (Clean, Simplified, In-App License List)
         item {
             Spacer(Modifier.height(22.dp))
-            OneUIGroupTitle("About & Licenses")
+            OneUIGroupTitle("About")
             OneUIGroupCard {
                 OneUIRow(
                     title = "PVLM AV DOWNLOADER",
-                    subtitle = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · by Prince Vic Lacson Mayordo",
+                    subtitle = "v2.0 · Prince Vic Lacson Mayordo",
                     icon = {
                         Icon(
                             Icons.Outlined.Info,
@@ -403,8 +406,8 @@ fun PvlmSettingsPage() {
                     },
                 )
                 OneUIRow(
-                    title = "GNU GPL-3.0 & Upstream Credits",
-                    subtitle = "Based on Seal (JunkFood02/Seal, GPL-3.0), powered by yt-dlp & youtubedl-android. Source available on GitHub.",
+                    title = "Open-source licenses",
+                    subtitle = "GPL-3.0 · View all credits & libraries",
                     icon = {
                         Icon(
                             Icons.Outlined.Description,
@@ -414,16 +417,7 @@ fun PvlmSettingsPage() {
                     },
                     isLast = true,
                     trailing = { OneUIChevron() },
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/pvlmgit/AV-DOWNLOADER"),
-                                )
-                            )
-                        }
-                    },
+                    onClick = { showLicenses = true },
                 )
             }
         }
@@ -436,6 +430,65 @@ fun PvlmSettingsPage() {
 
     if (showDonate) DonateDialog(onDismiss = { showDonate = false })
     if (showFeedback) FeedbackRatingDialog(onDismiss = { showFeedback = false })
+    if (showLicenses) {
+        Dialog(onDismissRequest = { showLicenses = false }) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "Open-Source Licenses",
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .height(260.dp)
+                                .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        listOf(
+                            "PVLM AV DOWNLOADER" to "Created by Prince Vic Lacson Mayordo · Licensed under GNU GPL-3.0.",
+                            "Seal (JunkFood02/Seal)" to "Upstream Android downloader foundation · GNU GPL-3.0.",
+                            "yt-dlp" to "Video & audio extraction engine · The Unlicense.",
+                            "youtubedl-android" to "Android yt-dlp & FFmpeg wrapper · GNU GPL-3.0.",
+                            "Jetpack Compose & AndroidX" to "UI & core Android libraries · Apache License 2.0.",
+                            "Room, Koin, Coil, OkHttp, MMKV" to "Database, DI, networking & storage · Apache 2.0 / BSD.",
+                            "LRCLIB" to "Public synced lyrics API for built-in music player.",
+                        ).forEach { (name, desc) ->
+                            Column {
+                                Text(
+                                    text = name,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = desc,
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    TextButton(
+                        onClick = { showLicenses = false },
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Text("Close", color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

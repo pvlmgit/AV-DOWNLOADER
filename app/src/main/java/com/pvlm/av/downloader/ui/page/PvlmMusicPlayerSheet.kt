@@ -1,10 +1,16 @@
 package com.pvlm.av.downloader.ui.page
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -274,15 +280,40 @@ fun FullScreenMusicPlayerDialog(
         }
     }
 
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val animDragY by
+        animateFloatAsState(
+            targetValue = dragOffsetY,
+            animationSpec = spring(stiffness = 500f),
+            label = "playerSwipeY",
+        )
+
     Dialog(
         onDismissRequest = onMinimize,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        // Fully opaque solid background (reduced transparency)
+        // Fully opaque solid background + swipe-down to follow finger & minimize
         Box(
             modifier =
                 Modifier.fillMaxSize()
+                    .graphicsLayer { translationY = animDragY }
                     .background(MaterialTheme.colorScheme.background)
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (dragOffsetY > 140f) {
+                                    dragOffsetY = 0f
+                                    onMinimize()
+                                } else {
+                                    dragOffsetY = 0f
+                                }
+                            },
+                            onDragCancel = { dragOffsetY = 0f },
+                            onVerticalDrag = { _, dragAmount ->
+                                dragOffsetY = (dragOffsetY + dragAmount).coerceAtLeast(0f)
+                            },
+                        )
+                    }
                     .statusBarsPadding()
                     .navigationBarsPadding()
         ) {

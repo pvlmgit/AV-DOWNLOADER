@@ -154,8 +154,10 @@ fun AppEntry(
                 }
             }
 
-            // Global background Music Player (mini-bar + full-screen live lyrics)
-            GlobalMusicPlayerOverlay(modifier = Modifier.zIndex(1.5f))
+            // Global background Music Player (hidden while on YouTube tab; visible on all other tabs)
+            if (!isYouTubeActive) {
+                GlobalMusicPlayerOverlay(modifier = Modifier.zIndex(1.5f))
+            }
 
             // Hide floating bottom nav while Playlist / Format overlay is open; restore on back
             if (

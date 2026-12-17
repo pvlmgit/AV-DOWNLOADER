@@ -1,10 +1,19 @@
 package com.pvlm.av.downloader.util
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
+import androidx.core.app.NotificationCompat
+import com.pvlm.av.downloader.MainActivity
+import com.pvlm.av.downloader.MusicNotificationReceiver
+import com.pvlm.av.downloader.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,10 +29,13 @@ import kotlinx.coroutines.launch
 
 object PvlmAudioController {
     val AUDIO_EXTS = setOf("MP3", "M4A", "OPUS", "WAV", "FLAC", "OGG", "AAC")
+    private const val MUSIC_NOTIF_CHANNEL = "pvlm_music_player"
+    private const val MUSIC_NOTIF_ID = 9955
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var mediaPlayer: MediaPlayer? = null
     private var tickerJob: Job? = null
+    private var appContext: Context? = null
 
     var currentTrack by mutableStateOf<DownloadedVideoInfo?>(null)
         private set
@@ -76,12 +88,98 @@ object PvlmAudioController {
             }
     }
 
+    private fun updateMediaNotification(ctx: Context? = appContext) {
+        val context = ctx ?: return
+        val track = currentTrack ?: return
+        try {
+            val manager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        MUSIC_NOTIF_CHANNEL,
+                        "Music Player",
+                        NotificationManager.IMPORTANCE_LOW,
+                    )
+                )
+            }
+
+            fun actionPi(action: String, reqCode: Int): PendingIntent {
+                val i = Intent(context, MusicNotificationReceiver::class.java).apply { this.action = action }
+                return PendingIntent.getBroadcast(
+                    context,
+                    reqCode,
+                    i,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+            }
+
+            val openIntent =
+                PendingIntent.getActivity(
+                    context,
+                    90,
+                    Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+
+            val title = track.videoTitle.ifBlank { File(track.videoPath).nameWithoutExtension }
+            val subtitle =
+                (if (isPlaying) "Playing" else "Paused") +
+                    " · " +
+                    track.videoAuthor.ifBlank { "PVLM Audio" }
+
+            val notif =
+                NotificationCompat.Builder(context, MUSIC_NOTIF_CHANNEL)
+                    .setSmallIcon(R.drawable.ic_stat_seal)
+                    .setContentTitle(title)
+                    .setContentText(subtitle)
+                    .setContentIntent(openIntent)
+                    .setOngoing(isPlaying)
+                    .setSilent(true)
+                    .addAction(
+                        android.R.drawable.ic_media_previous,
+                        "Prev",
+                        actionPi(MusicNotificationReceiver.ACTION_PREV, 91),
+                    )
+                    .addAction(
+                        if (isPlaying) android.R.drawable.ic_media_pause
+                        else android.R.drawable.ic_media_play,
+                        if (isPlaying) "Pause" else "Play",
+                        actionPi(MusicNotificationReceiver.ACTION_PLAY_PAUSE, 92),
+                    )
+                    .addAction(
+                        android.R.drawable.ic_media_next,
+                        "Next",
+                        actionPi(MusicNotificationReceiver.ACTION_NEXT, 93),
+                    )
+                    .addAction(
+                        android.R.drawable.ic_menu_close_clear_cancel,
+                        "Close",
+                        actionPi(MusicNotificationReceiver.ACTION_CLOSE, 94),
+                    )
+                    .build()
+            manager.notify(MUSIC_NOTIF_ID, notif)
+        } catch (_: Exception) {}
+    }
+
+    private fun cancelMediaNotification(ctx: Context? = appContext) {
+        val context = ctx ?: return
+        runCatching {
+            val manager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(MUSIC_NOTIF_ID)
+        }
+    }
+
     fun playTrack(
         context: Context,
         track: DownloadedVideoInfo,
         library: List<DownloadedVideoInfo> = emptyList(),
         expand: Boolean = true,
     ) {
+        appContext = context.applicationContext
         val f = File(track.videoPath)
         if (!f.exists()) {
             context.makeToast("Audio file not found")
@@ -110,10 +208,12 @@ object PvlmAudioController {
             isPlaying = true
             isExpanded = expand
             startTicker()
+            updateMediaNotification(context)
         }.onFailure { context.makeToast("Cannot play audio") }
     }
 
     fun playExternalUri(context: Context, uri: Uri) {
+        appContext = context.applicationContext
         val name =
             runCatching {
                 context.contentResolver.query(uri, null, null, null, null)?.use { c ->
@@ -151,10 +251,11 @@ object PvlmAudioController {
             isPlaying = true
             isExpanded = true
             startTicker()
+            updateMediaNotification(context)
         }.onFailure { context.makeToast("Cannot open audio file") }
     }
 
-    fun togglePlay() {
+    fun togglePlay(context: Context? = appContext) {
         val mp = mediaPlayer ?: return
         runCatching {
             if (mp.isPlaying) {
@@ -166,6 +267,7 @@ object PvlmAudioController {
                 isPlaying = true
                 startTicker()
             }
+            updateMediaNotification(context)
         }
     }
 
@@ -175,6 +277,7 @@ object PvlmAudioController {
                 mediaPlayer?.pause()
                 isPlaying = false
                 tickerJob?.cancel()
+                updateMediaNotification()
             }
         }
     }
@@ -197,7 +300,7 @@ object PvlmAudioController {
         isExpanded = false
     }
 
-    fun stopAndClose() {
+    fun stopAndClose(context: Context? = appContext) {
         tickerJob?.cancel()
         runCatching {
             if (mediaPlayer?.isPlaying == true) mediaPlayer?.stop()
@@ -205,6 +308,7 @@ object PvlmAudioController {
         isPlaying = false
         isExpanded = false
         currentTrack = null
+        cancelMediaNotification(context)
     }
 
     fun hasPrev(): Boolean {
