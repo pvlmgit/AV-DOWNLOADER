@@ -351,155 +351,104 @@ body {
   font-size: 12px; color: var(--text-secondary);
 }
 
-/* Premium Android APK Showcase */
-.apk-hero-card {
-  position: relative;
-  border-radius: 28px;
-  padding: 32px 28px;
-  margin-bottom: 26px;
-  background: radial-gradient(
-      circle at 82% 35%,
-      color-mix(in srgb, var(--accent) 18%, transparent),
-      transparent 58%
-    ),
-    var(--bg-surface);
-  border: 1px solid var(--divider);
-  overflow: hidden;
-}
+/* Clean Architectural Android APK Showcase (No Glow/Slop, Squared Hardware Frame) */
 .apk-hero {
-  display: grid; grid-template-columns: 1.08fr 0.92fr;
-  gap: 32px; align-items: center;
+  display: grid; grid-template-columns: 1.05fr 0.95fr;
+  gap: 36px; align-items: center; margin-bottom: 36px;
+  padding-bottom: 32px; border-bottom: 1px solid var(--divider);
 }
-.apk-spec-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.apk-badge {
-  display: inline-block; padding: 5px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent);
-  font-size: 12px; font-weight: 700;
+.apk-eyebrow {
+  margin: 0; font-size: 11.5px; font-weight: 700;
+  letter-spacing: 1px; color: var(--accent);
 }
-.apk-spec-pill {
-  display: inline-block; padding: 5px 11px; border-radius: 999px;
-  background: var(--bg-primary); color: var(--text-secondary);
-  font-size: 12px; font-weight: 600; border: 1px solid var(--divider);
-}
-.apk-heading { margin-top: 14px; font-size: 34px; line-height: 1.14; letter-spacing: -0.7px; }
+.apk-heading { margin-top: 10px; font-size: 36px; line-height: 1.12; letter-spacing: -0.8px; }
 .apk-lead {
   margin: 14px 0 24px; font-size: 15px; line-height: 1.62; color: var(--text-secondary);
 }
 .apk-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .apk-dl-btn, .apk-gh-btn { text-decoration: none; padding: 0 24px; }
-.apk-trust-row {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
-  font-size: 12px; color: var(--text-secondary);
+.apk-meta-line {
+  margin: 14px 0 0; font-size: 12.5px; color: var(--text-secondary);
 }
 
-/* Realistic Flat-Edge Brushed Aluminum Frame + Key Island */
+/* Sharp Squared Flat-Edge Hardware Phone Frame */
 .phone-showcase {
-  position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 16px;
 }
-.phone-glow {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -56%);
-  width: 240px; height: 340px; border-radius: 999px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 32%, transparent), transparent 70%);
-  filter: blur(28px); pointer-events: none; z-index: 0;
-}
 .phone-stage {
-  position: relative; z-index: 1;
-  display: flex; align-items: center; gap: 14px;
+  display: flex; align-items: center; gap: 12px;
 }
 .ss-nav-btn {
-  width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--divider);
-  background: var(--bg-primary); color: var(--text-primary);
-  font-size: 20px; line-height: 1; display: grid; place-items: center;
-  cursor: pointer; transition: background 150ms var(--ease), transform 150ms var(--ease);
+  width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--divider);
+  background: var(--bg-surface); color: var(--text-primary);
+  font-size: 18px; line-height: 1; display: grid; place-items: center;
+  cursor: pointer; transition: background 150ms var(--ease);
 }
-.ss-nav-btn:hover { background: var(--bg-pressed); transform: scale(1.06); }
+.ss-nav-btn:hover { background: var(--bg-pressed); }
 
 .phone-hardware { position: relative; display: flex; align-items: center; }
 
-/* Signature raised Key Island on right frame edge */
-.key-island {
-  position: absolute; right: -5px; top: 108px;
-  width: 5px; height: 132px; border-radius: 0 4px 4px 0;
-  background: linear-gradient(180deg, #52545e, #2f3138 50%, #484a54);
-  display: flex; flex-direction: column; justify-content: space-between;
-  padding: 10px 0 14px; z-index: 0;
+.hw-rail-right {
+  position: absolute; right: -4px; top: 104px;
+  display: flex; flex-direction: column; gap: 14px;
 }
 .hw-btn {
-  display: block; width: 2.5px; margin-left: auto; margin-right: -2px;
-  border-radius: 0 2px 2px 0; background: #6b6e7a;
+  display: block; width: 3px; border-radius: 0 2px 2px 0;
+  background: #4b4e57;
 }
-.hw-vol { height: 54px; }
+.hw-vol { height: 56px; }
 .hw-pwr { height: 32px; }
 
 .phone-frame {
-  width: 248px; height: 528px; border-radius: 36px;
-  background: linear-gradient(145deg, #4f525c 0%, #2b2d34 25%, #1c1d22 70%, #3d4049 100%);
-  padding: 4px;
-  box-shadow:
-    0 32px 64px rgba(0, 0, 0, 0.56),
-    0 6px 18px rgba(0, 0, 0, 0.35),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.16);
-  position: relative; z-index: 1;
-}
-.phone-speaker {
-  position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
-  width: 44px; height: 2.5px; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14); z-index: 5;
+  width: 244px; height: 520px; border-radius: 14px;
+  background: #23252a;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.42);
+  position: relative;
 }
 .phone-camera {
-  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
-  width: 10px; height: 10px; border-radius: 999px;
-  background: radial-gradient(circle at 35% 35%, #2a3347, #09090c 68%);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); z-index: 5;
+  position: absolute; top: 13px; left: 50%; transform: translateX(-50%);
+  width: 8px; height: 8px; border-radius: 999px;
+  background: #0b0b0d; border: 1px solid rgba(255, 255, 255, 0.12); z-index: 5;
 }
 .phone-screen-real {
-  width: 100%; height: 100%; border-radius: 31px; overflow: hidden;
+  width: 100%; height: 100%; border-radius: 9px; overflow: hidden;
   background: #000; position: relative;
-  box-shadow: inset 0 0 0 3px #050507;
 }
 .ss-img {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; opacity: 0; pointer-events: none;
-  transition: opacity 240ms var(--ease);
+  transition: opacity 200ms var(--ease);
 }
 .ss-img.active { opacity: 1; }
 
 .mock-dots {
-  position: relative; z-index: 1;
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px;
 }
 .mock-dot {
-  border: 1px solid var(--divider); border-radius: 999px; padding: 6px 12px;
-  background: var(--bg-primary); color: var(--text-secondary);
-  font-size: 11.5px; font-weight: 600; cursor: pointer;
-  transition: background 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease);
+  border: none; border-bottom: 2px solid transparent; border-radius: 0;
+  padding: 5px 2px; background: transparent; color: var(--text-secondary);
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  transition: color 150ms var(--ease), border-color 150ms var(--ease);
 }
-.mock-dot:hover { background: var(--bg-pressed); color: var(--text-primary); }
-.mock-dot.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.mock-dot:hover { color: var(--text-primary); }
+.mock-dot.active { color: var(--text-primary); font-weight: 700; border-bottom-color: var(--accent); }
 
 .apk-bottom-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start;
 }
 
-.cap-ic {
-  width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
-  background: var(--accent-soft); color: var(--accent);
-  display: grid; place-items: center;
-}
-.cap-ic .ic { width: 18px; height: 18px; }
-
 .step-num {
-  width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
+  width: 24px; height: 24px; border-radius: 999px; flex-shrink: 0;
   background: var(--accent-soft); color: var(--accent);
-  display: grid; place-items: center; font-size: 12.5px; font-weight: 700;
+  display: grid; place-items: center; font-size: 12px; font-weight: 700;
 }
 
 .hidden { display: none !important; }
 
 /* Mobile Breakpoint (< 768px) */
 @media (max-width: 767px) {
-  .apk-hero-card { padding: 22px 18px; }
   .apk-hero, .apk-bottom-grid { grid-template-columns: 1fr; }
   .apk-heading { font-size: 28px; }
   .side-rail { display: none; }
