@@ -5,18 +5,25 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,39 +35,123 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pvlm.av.downloader.ui.component.OneUIEasing
+import com.pvlm.av.downloader.ui.component.showDownloadPopupNotification
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
+import com.pvlm.av.downloader.util.CONVERT_MP3
 import com.pvlm.av.downloader.util.DownloadUtil
+import com.pvlm.av.downloader.util.FORMAT_COMPATIBILITY
+import com.pvlm.av.downloader.util.HIGH
+import com.pvlm.av.downloader.util.LOW
+import com.pvlm.av.downloader.util.MEDIUM
+import com.pvlm.av.downloader.util.RES_1080P
+import com.pvlm.av.downloader.util.RES_480P
+import com.pvlm.av.downloader.util.RES_720P
+import com.pvlm.av.downloader.util.RES_HIGHEST
 import com.pvlm.av.downloader.util.makeToast
+import java.io.ByteArrayInputStream
 
+private val YT_AD_URL_PATTERNS =
+    listOf(
+        "doubleclick.net",
+        "googlesyndication.com",
+        "googleadservices.com",
+        "adservice.google.",
+        "/pagead/",
+        "/api/stats/ads",
+        "/ptracking",
+        "/get_midroll_info",
+        "youtube.com/youtubei/v1/log_event",
+        "googleads.g.doubleclick.net",
+        "static.doubleclick.net",
+    )
+
+private const val YT_ADBLOCK_JS =
+    """
+    (function() {
+      if (!document.getElementById('pvlm-yt-adblock-css')) {
+        var style = document.createElement('style');
+        style.id = 'pvlm-yt-adblock-css';
+        style.textContent =
+          'ytm-promoted-sparkles-web-renderer, ytm-promoted-video-renderer, ' +
+          'ytm-companion-ad-renderer, ytm-ad-slot-renderer, ad-slot-renderer, ' +
+          '.ytp-ad-module, .ytp-ad-overlay-container, .ytp-ad-player-overlay, ' +
+          '.ad-interrupting .video-ads, ytm-mealbar-promo-renderer { display: none !important; }';
+        (document.head || document.documentElement).appendChild(style);
+      }
+      if (!window.__pvlmAdBlockerRunning) {
+        window.__pvlmAdBlockerRunning = true;
+        setInterval(function() {
+          try {
+            var skip = document.querySelector('.ytp-ad-skip-button, .ytp-skip-ad-button, .ytp-ad-skip-button-modern');
+            if (skip) skip.click();
+            var adShowing = document.querySelector('.ad-showing, .ad-interrupting');
+            if (adShowing) {
+              var v = document.querySelector('video');
+              if (v && isFinite(v.duration) && v.duration > 0) {
+                v.muted = true;
+                v.currentTime = v.duration;
+              }
+            }
+          } catch (e) {}
+        }, 450);
+      }
+    })();
+    """
+
+private fun isAdRequest(url: String): Boolean {
+    val lower = url.lowercase()
+    return YT_AD_URL_PATTERNS.any { lower.contains(it) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
@@ -71,14 +162,30 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
     var currentUrl by remember { mutableStateOf("https://m.youtube.com") }
     var canGoBack by remember { mutableStateOf(false) }
     var canGoForward by remember { mutableStateOf(false) }
+    var showSaveSheet by rememberSaveable { mutableStateOf(false) }
+
+    var isAudio by rememberSaveable { mutableStateOf(false) }
+    var videoRes by rememberSaveable { mutableIntStateOf(RES_HIGHEST) }
+    var audioQual by rememberSaveable { mutableIntStateOf(HIGH) }
 
     val selectionState by dialogViewModel.selectionStateFlow.collectAsStateWithLifecycle()
     val sheetState by dialogViewModel.sheetStateFlow.collectAsStateWithLifecycle()
+    val modalSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val isVideoOrPlaylist =
         currentUrl.contains("/watch?v=", ignoreCase = true) ||
             currentUrl.contains("/shorts/", ignoreCase = true) ||
             currentUrl.contains("/playlist?list=", ignoreCase = true)
+
+    fun buildPrefs() =
+        DownloadUtil.DownloadPreferences.createFromPreferences().copy(
+            extractAudio = isAudio,
+            videoFormat = FORMAT_COMPATIBILITY,
+            videoResolution = videoRes,
+            convertAudio = isAudio,
+            audioConvertFormat = CONVERT_MP3,
+            audioQuality = audioQual,
+        )
 
     BackHandler(enabled = canGoBack) { webViewRef?.goBack() }
 
@@ -88,7 +195,13 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
                 .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        // Space at bottom (92dp + navBarsPadding) separates YouTube's bottom bar from our floating nav
+        Column(
+            modifier =
+                Modifier.fillMaxSize()
+                    .navigationBarsPadding()
+                    .padding(bottom = 92.dp)
+        ) {
             // Compact One UI top bar: Prev, Next, Reload, Copy URL (no URL editor)
             Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -97,10 +210,7 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = { webViewRef?.goBack() },
-                            enabled = canGoBack,
-                        ) {
+                        IconButton(onClick = { webViewRef?.goBack() }, enabled = canGoBack) {
                             Icon(
                                 Icons.AutoMirrored.Outlined.ArrowBack,
                                 contentDescription = "Previous",
@@ -110,10 +220,7 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
                                 modifier = Modifier.size(20.dp),
                             )
                         }
-                        IconButton(
-                            onClick = { webViewRef?.goForward() },
-                            enabled = canGoForward,
-                        ) {
+                        IconButton(onClick = { webViewRef?.goForward() }, enabled = canGoForward) {
                             Icon(
                                 Icons.AutoMirrored.Outlined.ArrowForward,
                                 contentDescription = "Next",
@@ -134,8 +241,8 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
                     }
 
                     Text(
-                        text = "YouTube",
-                        fontSize = 15.sp,
+                        text = "YouTube · Ad-Free",
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -160,7 +267,7 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
             }
             HorizontalDivider(thickness = 1.dp, color = extras.divider)
 
-            // YouTube WebView
+            // Ad-Blocked YouTube WebView
             AndroidView(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 factory = { ctx ->
@@ -171,6 +278,21 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
                         webChromeClient = WebChromeClient()
                         webViewClient =
                             object : WebViewClient() {
+                                override fun shouldInterceptRequest(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                ): WebResourceResponse? {
+                                    val url = request?.url?.toString() ?: return null
+                                    if (isAdRequest(url)) {
+                                        return WebResourceResponse(
+                                            "text/plain",
+                                            "utf-8",
+                                            ByteArrayInputStream(ByteArray(0)),
+                                        )
+                                    }
+                                    return super.shouldInterceptRequest(view, request)
+                                }
+
                                 override fun doUpdateVisitedHistory(
                                     view: WebView?,
                                     url: String?,
@@ -180,6 +302,7 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
                                     if (!url.isNullOrBlank()) currentUrl = url
                                     canGoBack = view?.canGoBack() == true
                                     canGoForward = view?.canGoForward() == true
+                                    view?.evaluateJavascript(YT_ADBLOCK_JS, null)
                                 }
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
@@ -187,6 +310,7 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
                                     if (!url.isNullOrBlank()) currentUrl = url
                                     canGoBack = view?.canGoBack() == true
                                     canGoForward = view?.canGoForward() == true
+                                    view?.evaluateJavascript(YT_ADBLOCK_JS, null)
                                 }
                             }
                         loadUrl("https://m.youtube.com")
@@ -196,7 +320,7 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
             )
         }
 
-        // Floating Download FAB when playing a video / short / playlist
+        // Floating FAB Stack: Quick Download FAB + Save Bottom Sheet FAB
         AnimatedVisibility(
             visible =
                 isVideoOrPlaylist &&
@@ -206,36 +330,218 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
             modifier =
                 Modifier.align(Alignment.BottomEnd)
                     .navigationBarsPadding()
-                    .padding(end = 20.dp, bottom = 92.dp),
+                    .padding(end = 18.dp, bottom = 104.dp),
         ) {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    val isPlaylist = currentUrl.contains("/playlist?list=", ignoreCase = true)
-                    val prefs = DownloadUtil.DownloadPreferences.createFromPreferences()
-                    if (isPlaylist) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                // Quick Download FAB (instant 1-tap download)
+                SmallFloatingActionButton(
+                    onClick = {
+                        showDownloadPopupNotification(context, isAudio)
+                        context.makeToast("Quick Download added to Queue")
                         dialogViewModel.postAction(
-                            Action.FetchPlaylist(
-                                url = currentUrl,
-                                preferences = prefs.copy(downloadPlaylist = true),
+                            Action.DownloadWithPreset(
+                                urlList = listOf(currentUrl),
+                                preferences = buildPrefs(),
                             )
                         )
-                    } else {
-                        dialogViewModel.postAction(
-                            Action.FetchFormats(
-                                url = currentUrl,
-                                audioOnly = false,
-                                preferences = prefs,
-                            )
+                    },
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ) {
+                    Icon(
+                        Icons.Outlined.Bolt,
+                        contentDescription = "Quick Download",
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+
+                // Save FAB (opens One UI 9.5 Bottom Sheet only)
+                ExtendedFloatingActionButton(
+                    onClick = { showSaveSheet = true },
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White,
+                ) {
+                    Icon(
+                        Icons.Outlined.Download,
+                        contentDescription = "Save",
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Save", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                }
+            }
+        }
+
+        // Save Bottom Sheet (never leaves YouTube unless user picks Formats/Playlist)
+        if (showSaveSheet) {
+            ModalBottomSheet(
+                onDismissRequest = { showSaveSheet = false },
+                sheetState = modalSheetState,
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                containerColor = MaterialTheme.colorScheme.surface,
+                dragHandle = null,
+            ) {
+                Column(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "SAVE VIDEO / AUDIO",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        IconButton(onClick = { showSaveSheet = false }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Close")
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.background,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = currentUrl,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         )
                     }
-                },
-                shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White,
-            ) {
-                Icon(Icons.Outlined.Download, contentDescription = "Download", modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Save", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        YtModeCard(
+                            title = "Video",
+                            subtitle = "MP4 · Quality",
+                            icon = Icons.Outlined.VideoFile,
+                            selected = !isAudio,
+                            accentSoft = extras.accentSoft,
+                            modifier = Modifier.weight(1f),
+                            onClick = { isAudio = false },
+                        )
+                        YtModeCard(
+                            title = "Audio",
+                            subtitle = "MP3 · Quality",
+                            icon = Icons.Outlined.AudioFile,
+                            selected = isAudio,
+                            accentSoft = extras.accentSoft,
+                            modifier = Modifier.weight(1f),
+                            onClick = { isAudio = true },
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (!isAudio) {
+                            listOf(
+                                RES_HIGHEST to "Best",
+                                RES_1080P to "1080p",
+                                RES_720P to "720p",
+                                RES_480P to "480p",
+                            ).forEach { (res, label) ->
+                                YtQualityChip(
+                                    label = label,
+                                    selected = videoRes == res,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { videoRes = res },
+                                )
+                            }
+                        } else {
+                            listOf(HIGH to "High", MEDIUM to "Medium", LOW to "Low").forEach {
+                                (q, label) ->
+                                YtQualityChip(
+                                    label = label,
+                                    selected = audioQual == q,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { audioQual = q },
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                showSaveSheet = false
+                                val isPlaylist =
+                                    currentUrl.contains("/playlist?list=", ignoreCase = true)
+                                if (isPlaylist) {
+                                    dialogViewModel.postAction(
+                                        Action.FetchPlaylist(
+                                            url = currentUrl,
+                                            preferences = buildPrefs().copy(downloadPlaylist = true),
+                                        )
+                                    )
+                                } else {
+                                    dialogViewModel.postAction(
+                                        Action.FetchFormats(
+                                            url = currentUrl,
+                                            audioOnly = isAudio,
+                                            preferences = buildPrefs(),
+                                        )
+                                    )
+                                }
+                            },
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+                        ) {
+                            Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Formats", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+
+                        Button(
+                            onClick = {
+                                showSaveSheet = false
+                                showDownloadPopupNotification(context, isAudio)
+                                context.makeToast("Added to Queue")
+                                dialogViewModel.postAction(
+                                    Action.DownloadWithPreset(
+                                        urlList = listOf(currentUrl),
+                                        preferences = buildPrefs(),
+                                    )
+                                )
+                            },
+                            shape = CircleShape,
+                            colors =
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = Color.White,
+                                ),
+                            contentPadding = PaddingValues(vertical = 14.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Download", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
             }
         }
 
@@ -251,7 +557,7 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
                     )
                 }
                 is DownloadDialogViewModel.SheetState.Error -> {
-                    androidx.compose.runtime.LaunchedEffect(ss) {
+                    LaunchedEffect(ss) {
                         context.makeToast(ss.throwable.message ?: "Failed to load")
                         dialogViewModel.postAction(Action.Reset)
                     }
@@ -264,18 +570,93 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
             is DownloadDialogViewModel.SelectionState.FormatSelection -> {
                 PvlmFormatPage(
                     videoInfo = sel.info,
-                    audioOnly = false,
+                    audioOnly = isAudio,
                     onDismiss = { dialogViewModel.postAction(Action.Reset) },
                 )
             }
             is DownloadDialogViewModel.SelectionState.PlaylistSelection -> {
                 PvlmPlaylistPage(
                     result = sel.result,
-                    defaultAudio = false,
+                    defaultAudio = isAudio,
                     onDismiss = { dialogViewModel.postAction(Action.Reset) },
                 )
             }
             else -> Unit
+        }
+    }
+}
+
+@Composable
+private fun YtModeCard(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    accentSoft: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val bg by
+        animateColorAsState(
+            targetValue = if (selected) accentSoft else MaterialTheme.colorScheme.surfaceContainerHigh,
+            animationSpec = tween(200, easing = OneUIEasing),
+            label = "ytModeBg",
+        )
+    val border by
+        animateColorAsState(
+            targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            animationSpec = tween(200, easing = OneUIEasing),
+            label = "ytModeBorder",
+        )
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = bg,
+        border = BorderStroke(1.5.dp, border),
+        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint =
+                    if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(text = subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun YtQualityChip(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val bg by
+        animateColorAsState(
+            targetValue =
+                if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+            animationSpec = tween(180, easing = OneUIEasing),
+            label = "ytChipBg",
+        )
+    val fg by
+        animateColorAsState(
+            targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            animationSpec = tween(180, easing = OneUIEasing),
+            label = "ytChipFg",
+        )
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = bg,
+        modifier = modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick),
+    ) {
+        Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg)
         }
     }
 }
