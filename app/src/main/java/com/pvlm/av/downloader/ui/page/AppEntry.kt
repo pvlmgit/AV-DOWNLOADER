@@ -134,7 +134,13 @@ fun AppEntry(
                 animatedComposable(ROUTE_YOUTUBE) {
                     Box(modifier = Modifier.fillMaxSize())
                 }
-                animatedComposable(Route.TASK_LIST) { PvlmQueuePage(downloader = downloader) }
+                animatedComposable(Route.TASK_LIST) {
+                    PvlmQueuePage(
+                        downloader = downloader,
+                        dialogViewModel = dialogViewModel,
+                        onOpenFormats = { navigateToTab(Route.HOME) },
+                    )
+                }
                 animatedComposable(Route.DOWNLOADS) { PvlmFilesPage() }
                 animatedComposable(Route.SETTINGS_PAGE) { PvlmSettingsPage() }
             }

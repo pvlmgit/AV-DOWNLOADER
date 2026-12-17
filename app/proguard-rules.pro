@@ -22,12 +22,13 @@
 
 #noinspection ShrinkerUnresolvedReference
 
--dontobfuscate
-
 # Keep WebView @JavascriptInterface methods (YouTube smart audio pause hook)
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
+
+# Keep Room database entities & DAOs safely under R8 obfuscation
+-keep class com.pvlm.av.downloader.database.** { *; }
 
 -keep class com.yausername.** { *; }
 -keep class org.apache.commons.compress.archivers.zip.** { *; }

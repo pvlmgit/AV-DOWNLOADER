@@ -23,8 +23,11 @@ import com.pvlm.av.downloader.util.DownloadUtil
 import com.pvlm.av.downloader.util.FileUtil
 import com.pvlm.av.downloader.util.NotificationUtil
 import com.pvlm.av.downloader.util.PreferenceUtil
+import com.pvlm.av.downloader.util.RES_HIGHEST
 import com.pvlm.av.downloader.util.VideoInfo
+import com.pvlm.av.downloader.util.makeToast
 import com.yausername.youtubedl_android.YoutubeDL
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.collections.component1
 import kotlin.collections.component2
 import kotlin.collections.set
@@ -32,15 +35,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 
 private const val TAG = "DownloaderV2"
 
 private const val MAX_CONCURRENCY = 3
+
+object DownloadRecoveryStore {
+    val notes = ConcurrentHashMap<String, String>()
+}
 
 interface DownloaderV2 {
     fun getTaskStateMap(): SnapshotStateMap<Task, Task.State>
@@ -286,29 +295,110 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         }
         scope
             .launch(Dispatchers.Default) {
-                DownloadUtil.downloadVideo(
+                fun makeProgressCallback(prefix: String = ""): (Float, Long, String) -> Unit =
+                    { progressPercentage, _, text ->
+                        val progress = progressPercentage / 100f
+                        when (val preState = downloadState) {
+                            is Running -> {
+                                val display = if (prefix.isNotEmpty()) "$prefix $text" else text
+                                downloadState =
+                                    preState.copy(progress = progress, progressText = display)
+                                NotificationUtil.notifyProgress(
+                                    notificationId = notificationId,
+                                    progress = progressPercentage.toInt(),
+                                    text = display,
+                                    title = viewState.title,
+                                    taskId = id,
+                                )
+                            }
+                            else -> {}
+                        }
+                    }
+
+                // Attempt 1: requested format
+                var result =
+                    DownloadUtil.downloadVideo(
                         videoInfo = info,
                         taskId = id,
                         downloadPreferences = preferences,
-                        progressCallback = { progressPercentage, _, text ->
-                            val progress = progressPercentage / 100f
-                            when (val preState = downloadState) {
-                                is Running -> {
-                                    downloadState =
-                                        preState.copy(progress = progress, progressText = text)
-                                    NotificationUtil.notifyProgress(
-                                        notificationId = notificationId,
-                                        progress = progressPercentage.toInt(),
-                                        text = text,
-                                        title = viewState.title,
-                                        taskId = id,
-                                    )
-                                }
-                                else -> {}
-                            }
-                        },
+                        progressCallback = makeProgressCallback(),
                     )
+                var firstErrorMsg: String? = null
+                var recoveredBy = ""
+
+                // Attempt 2: automatic retry on first failure
+                val err1 = result.exceptionOrNull()
+                if (err1 != null && err1 !is YoutubeDL.CanceledException) {
+                    firstErrorMsg =
+                        err1.message?.lines()?.firstOrNull { it.isNotBlank() }?.take(220)
+                            ?: err1.toString().take(220)
+                    withContext(Dispatchers.Main) {
+                        appContext.makeToast("Download error — retrying automatically…")
+                    }
+                    (downloadState as? Running)?.let {
+                        downloadState = it.copy(progress = 0f, progressText = "Retrying download…")
+                    }
+                    NotificationUtil.notifyProgress(
+                        notificationId = notificationId,
+                        progress = 0,
+                        text = "Retrying download…",
+                        title = viewState.title,
+                        taskId = id,
+                    )
+                    delay(1_200L)
+                    result =
+                        DownloadUtil.downloadVideo(
+                            videoInfo = info,
+                            taskId = id,
+                            downloadPreferences = preferences,
+                            progressCallback = makeProgressCallback("[Retry]"),
+                        )
+                    if (result.isSuccess) recoveredBy = "Auto-retry succeeded"
+                }
+
+                // Attempt 3: automatic compatible format fallback if retry still fails
+                val err2 = result.exceptionOrNull()
+                if (err2 != null && err2 !is YoutubeDL.CanceledException) {
+                    withContext(Dispatchers.Main) {
+                        appContext.makeToast("Still failed — switching to compatible format…")
+                    }
+                    (downloadState as? Running)?.let {
+                        downloadState =
+                            it.copy(progress = 0f, progressText = "Switching to compatible format…")
+                    }
+                    NotificationUtil.notifyProgress(
+                        notificationId = notificationId,
+                        progress = 0,
+                        text = "Switching to compatible format…",
+                        title = viewState.title,
+                        taskId = id,
+                    )
+                    val fallbackPrefs =
+                        preferences.copy(
+                            formatIdString = "",
+                            formatSorting = false,
+                            videoFormat = 0,
+                            videoResolution = RES_HIGHEST,
+                            convertAudio = false,
+                            mergeToMkv = false,
+                        )
+                    delay(1_000L)
+                    result =
+                        DownloadUtil.downloadVideo(
+                            videoInfo = info,
+                            taskId = id,
+                            downloadPreferences = fallbackPrefs,
+                            progressCallback = makeProgressCallback("[Compatible format]"),
+                        )
+                    if (result.isSuccess) recoveredBy = "Switched to compatible format"
+                }
+
+                result
                     .onSuccess { pathList ->
+                        if (firstErrorMsg != null && recoveredBy.isNotEmpty()) {
+                            DownloadRecoveryStore.notes[id] =
+                                "$recoveredBy.\nPrevious error: $firstErrorMsg"
+                        }
                         downloadState = Completed(pathList.firstOrNull())
 
                         val text =

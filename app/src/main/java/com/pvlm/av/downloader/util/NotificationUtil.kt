@@ -9,7 +9,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.util.Log
+import androidx.compose.ui.graphics.toArgb
+import com.pvlm.av.downloader.ui.theme.PvlmAccentPresets
+import com.pvlm.av.downloader.ui.theme.PvlmUiPrefs
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
@@ -90,12 +94,27 @@ object NotificationUtil {
                     }
             }
 
+        val pctLabel = if (progress > 0) "$progress%" else "DL"
+        val accentArgb = PvlmAccentPresets[PvlmUiPrefs.accentIndex].darkColor.toArgb()
+        val liveExtras =
+            Bundle().apply {
+                putBoolean("android.requestPromotedOngoing", true)
+                putString("android.shortCriticalText", pctLabel)
+            }
+
         NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_pvlm)
             .setContentTitle(title)
+            .setContentText(text?.ifBlank { "Downloading · $pctLabel" } ?: "Downloading · $pctLabel")
+            .setSubText(if (progress > 0) "Live · $progress%" else "Live Download")
+            .setColor(accentArgb)
+            .setColorized(true)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setProgress(PROGRESS_MAX, progress, progress <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .addExtras(liveExtras)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .run {
                 pendingIntent?.let {

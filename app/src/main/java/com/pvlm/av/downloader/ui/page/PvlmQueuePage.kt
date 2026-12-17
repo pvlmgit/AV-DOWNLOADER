@@ -60,9 +60,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pvlm.av.downloader.download.DownloadRecoveryStore
 import com.pvlm.av.downloader.download.DownloaderV2
 import com.pvlm.av.downloader.download.Task
 import com.pvlm.av.downloader.download.Task.DownloadState
+import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.pvlm.av.downloader.ui.component.OneUIConfirmDialog
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
@@ -78,7 +80,11 @@ import org.koin.compose.koinInject
 private const val QUEUE_PAGE_SIZE = 15
 
 @Composable
-fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
+fun PvlmQueuePage(
+    downloader: DownloaderV2 = koinInject(),
+    dialogViewModel: DownloadDialogViewModel? = null,
+    onOpenFormats: () -> Unit = {},
+) {
     val context = LocalContext.current
     val extras = LocalOneUIExtras.current
     val hPad = LocalPvlmLayoutPadding.current
@@ -89,6 +95,7 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
     var confirmRemoveTask by remember { mutableStateOf<Task?>(null) }
     var confirmClearDone by remember { mutableStateOf(false) }
     var inspectErrorPair by remember { mutableStateOf<Pair<Task, DownloadState.Error>?>(null) }
+    var inspectRecoveryNote by remember { mutableStateOf<Pair<String, String>?>(null) }
     val totalPages = ((allTasks.size + QUEUE_PAGE_SIZE - 1) / QUEUE_PAGE_SIZE).coerceAtLeast(1)
     val safePage = page.coerceIn(0, totalPages - 1)
     val pageItems = allTasks.drop(safePage * QUEUE_PAGE_SIZE).take(QUEUE_PAGE_SIZE)
@@ -183,16 +190,19 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                 val shape = oneUILazyItemShape(idx, pageItems.lastIndex)
                 val title = state.viewState.title.ifBlank { task.url }
                 val progress = if (ds is DownloadState.Running) ds.progress.coerceIn(0f, 1f) else 0f
+                val recoveryNote = DownloadRecoveryStore.notes[task.id]
                 val status =
                     when (ds) {
                         is DownloadState.Running ->
                             if (progress > 0f) "Downloading · ${(progress * 100).toInt()}%"
-                            else "Downloading…"
+                            else ds.progressText.ifBlank { "Downloading…" }
                         is DownloadState.FetchingInfo -> "Extracting…"
                         is DownloadState.ReadyWithInfo -> "Ready"
-                        is DownloadState.Completed -> "Completed"
+                        is DownloadState.Completed ->
+                            if (recoveryNote != null) "Completed (Recovered) · Tap for why"
+                            else "Completed"
                         is DownloadState.Canceled -> "Canceled"
-                        is DownloadState.Error -> "Failed · Tap for details & fix"
+                        is DownloadState.Error -> "Failed · Tap to change format or see error"
                         DownloadState.Idle -> "Queued…"
                     }
 
@@ -202,9 +212,13 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                             .clip(shape)
                             .background(MaterialTheme.colorScheme.surface)
                             .then(
-                                if (ds is DownloadState.Error)
-                                    Modifier.clickable { inspectErrorPair = task to ds }
-                                else Modifier
+                                when {
+                                    ds is DownloadState.Error ->
+                                        Modifier.clickable { inspectErrorPair = task to ds }
+                                    ds is DownloadState.Completed && recoveryNote != null ->
+                                        Modifier.clickable { inspectRecoveryNote = title to recoveryNote }
+                                    else -> Modifier
+                                }
                             )
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -404,7 +418,33 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                                 Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
                         )
                     }
-                    Button(
+                    if (dialogViewModel != null) {
+                        Button(
+                            onClick = {
+                                val url = task.url
+                                val prefs = task.preferences
+                                inspectErrorPair = null
+                                onOpenFormats()
+                                dialogViewModel.postAction(
+                                    DownloadDialogViewModel.Action.FetchFormats(
+                                        url = url,
+                                        audioOnly = prefs.extractAudio,
+                                        preferences = prefs,
+                                    )
+                                )
+                            },
+                            shape = CircleShape,
+                            colors =
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = Color.White,
+                                ),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Choose Another Format", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    OutlinedButton(
                         onClick = {
                             val altPrefs =
                                 task.preferences.copy(
@@ -419,14 +459,10 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                             inspectErrorPair = null
                         },
                         shape = CircleShape,
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = Color.White,
-                            ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(altLabel, fontWeight = FontWeight.SemiBold)
+                        Text(altLabel, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -452,6 +488,56 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                         ) {
                             Text("Close", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // Recovery detail dialog for completed downloads that recovered after an error
+    inspectRecoveryNote?.let { (title, note) ->
+        Dialog(onDismissRequest = { inspectRecoveryNote = null }) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "Recovered Download",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = extras.success,
+                    )
+                    Text(
+                        text = title,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.background,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = note,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                    TextButton(
+                        onClick = { inspectRecoveryNote = null },
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Text("Close", color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
