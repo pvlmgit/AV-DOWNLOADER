@@ -127,8 +127,13 @@ function haptic(ms = 10) {
 
 function renderQueue() {
   const list = $("queue-list");
-  const activeCount = state.queue.filter((q) => q.status.startsWith("Downloading")).length;
-  $("queue-count").textContent = `${state.queue.length} task${state.queue.length === 1 ? "" : "s"}`;
+  const activeCount = state.queue.filter(
+    (q) => q.status.startsWith("Downloading") || q.status === "Waiting in queue"
+  ).length;
+  $("queue-count").textContent =
+    activeCount > 0
+      ? `${state.queue.length} task${state.queue.length === 1 ? "" : "s"} · ${activeCount} remaining`
+      : `${state.queue.length} task${state.queue.length === 1 ? "" : "s"}`;
   ["rail-badge", "mob-badge"].forEach((id) => {
     $(id).textContent = String(activeCount);
     $(id).classList.toggle("hidden", activeCount === 0);
@@ -163,17 +168,45 @@ let activeAbort = null;
 let progInterval = null;
 let activeQueueItem = null;
 let popupHiddenToQueue = false;
+let liveJob = null;
 
-function showProgressPopup(title, stepText, qItem = null) {
+function syncLiveQueueCard() {
+  const card = $("queue-live-card");
+  if (!liveJob) {
+    card.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  $("ql-title").textContent = liveJob.title;
+  $("ql-step").textContent = liveJob.step;
+  $("ql-fill").style.width = `${liveJob.pct}%`;
+  $("ql-pct").textContent = `${liveJob.pct}%`;
+  const rem = Math.max(1, liveJob.remaining || 1);
+  $("ql-rem").textContent = `${rem} ${rem === 1 ? "file" : "files"} remaining`;
+  $("ql-meta-right").textContent =
+    liveJob.total > 1
+      ? `File ${liveJob.index} of ${liveJob.total}`
+      : "Running in Queue";
+}
+
+function showProgressPopup(title, stepText, qItem = null, opts = {}) {
   clearInterval(progInterval);
   activeQueueItem = qItem;
-  popupHiddenToQueue = false;
+  if (!opts.keepHidden) popupHiddenToQueue = false;
   let pct = 12;
+  const total = opts.total || 1;
+  const index = opts.index || 1;
+  const remaining = Math.max(1, total - index + 1);
+  liveJob = { title, step: stepText, pct, index, total, remaining };
+
   $("prog-title").textContent = title;
   $("prog-step").textContent = stepText;
   $("prog-fill").style.width = `${pct}%`;
   $("prog-pct").textContent = `${pct}%`;
-  $("progress-backdrop").classList.remove("hidden");
+  if (!popupHiddenToQueue) {
+    $("progress-backdrop").classList.remove("hidden");
+  }
+  syncLiveQueueCard();
   if (activeQueueItem) {
     activeQueueItem.progress = pct;
     activeQueueItem.status = `Downloading · ${pct}%`;
@@ -182,11 +215,21 @@ function showProgressPopup(title, stepText, qItem = null) {
 
   progInterval = setInterval(() => {
     pct = pct < 55 ? pct + 7 : pct < 85 ? pct + 3 : pct < 94 ? pct + 1 : 94;
+    const step =
+      pct >= 80
+        ? "Finalizing file for your browser..."
+        : pct >= 45
+        ? "Downloading & converting media..."
+        : stepText;
+    if (liveJob) {
+      liveJob.pct = pct;
+      liveJob.step = opts.keepStep ? stepText : step;
+      syncLiveQueueCard();
+    }
     if (!popupHiddenToQueue) {
       $("prog-fill").style.width = `${pct}%`;
       $("prog-pct").textContent = `${pct}%`;
-      if (pct >= 45 && pct < 80) $("prog-step").textContent = "Downloading & converting media...";
-      else if (pct >= 80) $("prog-step").textContent = "Finalizing file for your browser...";
+      if (!opts.keepStep) $("prog-step").textContent = step;
     }
     if (activeQueueItem) {
       activeQueueItem.progress = pct;
@@ -199,6 +242,8 @@ function showProgressPopup(title, stepText, qItem = null) {
 function hideProgressPopup(complete = false) {
   clearInterval(progInterval);
   activeQueueItem = null;
+  liveJob = null;
+  syncLiveQueueCard();
   if (complete && !popupHiddenToQueue) {
     $("prog-fill").style.width = "100%";
     $("prog-pct").textContent = "100%";
@@ -337,18 +382,31 @@ function openPlaylistModal(data) {
     closeModal();
     let okCount = 0;
     let canceled = false;
+    popupHiddenToQueue = false;
     $("btn-download").disabled = true;
+
+    const batchItems = picked.map((entry, idx) => ({
+      id: Date.now() + idx + Math.random(),
+      title: entry.title,
+      mode: state.mode,
+      status: "Waiting in queue",
+      progress: 0,
+    }));
+    for (let i = batchItems.length - 1; i >= 0; i--) {
+      state.queue.unshift(batchItems[i]);
+    }
+    renderQueue();
+
     for (let i = 0; i < picked.length; i++) {
       const entry = picked[i];
       const base = getApiBase();
-      const qItem = { id: Date.now() + i, title: entry.title, mode: state.mode, status: "Downloading" };
-      state.queue.unshift(qItem);
-      renderQueue();
+      const qItem = batchItems[i];
       activeAbort = new AbortController();
       showProgressPopup(
         `Playlist (${i + 1} of ${picked.length})`,
         entry.title,
-        qItem
+        qItem,
+        { keepHidden: i > 0, keepStep: true, index: i + 1, total: picked.length }
       );
       try {
         const res = await fetch(`${base}/api/prepare`, {
@@ -372,6 +430,9 @@ function openPlaylistModal(data) {
       } catch (err) {
         if (err.name === "AbortError") {
           qItem.status = "Canceled";
+          for (let j = i + 1; j < batchItems.length; j++) {
+            batchItems[j].status = "Canceled";
+          }
           renderQueue();
           canceled = true;
           break;
@@ -596,22 +657,27 @@ $("btn-download").onclick = () => {
 };
 
 $("btn-clear-queue").onclick = () => {
-  state.queue = state.queue.filter((q) => q.status === "Downloading");
+  state.queue = state.queue.filter(
+    (q) => q.status.startsWith("Downloading") || q.status === "Waiting in queue"
+  );
   renderQueue();
 };
 
 $("btn-open-donate").onclick = openDonateModal;
 $("btn-open-feedback").onclick = openFeedbackModal;
 $("toast").onclick = () => setStatus("");
-$("btn-prog-hide").onclick = () => {
-  popupHiddenToQueue = true;
-  $("progress-backdrop").classList.add("hidden");
-  setStatus("Download running in background — track live progress in the Queue tab.", "success");
-};
-$("btn-prog-cancel").onclick = () => {
+const cancelActiveJob = () => {
   if (activeAbort) activeAbort.abort();
   hideProgressPopup(false);
 };
+$("btn-prog-hide").onclick = () => {
+  popupHiddenToQueue = true;
+  $("progress-backdrop").classList.add("hidden");
+  syncLiveQueueCard();
+  setStatus("Moved to Queue — track live progress & remaining files in the Queue tab.", "success");
+};
+$("btn-prog-cancel").onclick = cancelActiveJob;
+$("btn-queue-cancel").onclick = cancelActiveJob;
 document.addEventListener("click", (e) => {
   if (e.target.closest("button, a, [role='switch']")) haptic(10);
 });

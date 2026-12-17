@@ -152,6 +152,33 @@
           </div>
           <button id="btn-clear-queue" class="btn-soft" type="button">Clear done</button>
         </div>
+
+        <!-- Inline Active Download Card (shown without popup when hidden to Queue or running) -->
+        <div id="queue-live-card" class="group-card queue-live-card hidden">
+          <div class="ql-head">
+            <div class="ql-ring">
+              <svg class="spin-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </svg>
+            </div>
+            <div class="row-copy">
+              <div class="ql-title-row">
+                <span id="ql-title" class="row-title" style="font-weight:700;">Downloading...</span>
+                <span id="ql-rem" class="ql-rem-badge">1 remaining</span>
+              </div>
+              <div id="ql-step" class="row-sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Preparing media...</div>
+            </div>
+            <button id="btn-queue-cancel" class="btn-cancel-inline" type="button">Cancel</button>
+          </div>
+          <div class="prog-track" style="margin-top:12px;">
+            <div id="ql-fill" class="prog-fill" style="width:12%;"></div>
+          </div>
+          <div class="prog-meta" style="margin-top:6px;">
+            <span id="ql-pct">12%</span>
+            <span id="ql-meta-right">Active in Queue</span>
+          </div>
+        </div>
+
         <div class="group-card" id="queue-list"></div>
       </section>
 

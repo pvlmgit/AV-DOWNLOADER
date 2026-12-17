@@ -495,6 +495,40 @@ body {
   transition: width 350ms var(--ease);
 }
 
+/* Inline Active Queue Progress Card */
+.queue-live-card {
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--glass-border);
+}
+.ql-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ql-ring {
+  width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+  background: var(--accent-soft); color: var(--accent);
+  display: grid; place-items: center;
+}
+.ql-title-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.ql-rem-badge {
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.btn-cancel-inline {
+  border: 1px solid var(--error); border-radius: 999px;
+  background: transparent; color: var(--error);
+  padding: 7px 14px; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; flex-shrink: 0;
+  transition: background 150ms var(--ease), color 150ms var(--ease);
+}
+.btn-cancel-inline:hover {
+  background: var(--error); color: #fff;
+}
+
 /* Mobile Breakpoint (< 768px) */
 @media (max-width: 767px) {
   .apk-hero, .apk-bottom-grid { grid-template-columns: 1fr; }
