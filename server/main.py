@@ -68,7 +68,7 @@ def find_ffmpeg() -> Optional[str]:
         return None
 
 
-def base_ytdlp_args(extra_client: Optional[str] = None) -> list[str]:
+def base_ytdlp_args(extra_client: Optional[str] = None, use_cookies: bool = True) -> list[str]:
     args = [
         "yt-dlp",
         "--no-warnings",
@@ -77,6 +77,8 @@ def base_ytdlp_args(extra_client: Optional[str] = None) -> list[str]:
         "15",
         "--retries",
         "2",
+        "--remote-components",
+        "ejs:github",
     ]
     if shutil.which("node"):
         args += ["--js-runtimes", "node"]
@@ -85,7 +87,7 @@ def base_ytdlp_args(extra_client: Optional[str] = None) -> list[str]:
         args += ["--ffmpeg-location", ff]
     if extra_client:
         args += ["--extractor-args", f"youtube:player_client={extra_client}"]
-    if Path(COOKIES_PATH).exists():
+    if use_cookies and Path(COOKIES_PATH).exists():
         args += ["--cookies", COOKIES_PATH]
     return args
 
@@ -110,13 +112,28 @@ def get_info(req: InfoRequest):
     target_url = url if want_playlist else normalize_single_url(url)
     extra_flags = ["--yes-playlist", "--flat-playlist"] if want_playlist else ["--no-playlist"]
 
-    clients = ("tv", None) if Path(COOKIES_PATH).exists() else ("tv_embedded,mweb", None)
+    has_cookies = Path(COOKIES_PATH).exists()
+    strategies = (
+        [
+            ("web_safari,mweb", True),
+            ("android_vr", False),
+            ("tv_embedded,web_embedded", False),
+            (None, True),
+        ]
+        if has_cookies
+        else [
+            ("android_vr", False),
+            ("web_safari,mweb", False),
+            ("tv_embedded,web_embedded", False),
+            (None, False),
+        ]
+    )
     proc = None
-    for client in clients:
-        cmd = base_ytdlp_args(client) + ["--dump-single-json"] + extra_flags + [target_url]
+    for client, use_cookies in strategies:
+        cmd = base_ytdlp_args(client, use_cookies) + ["--dump-single-json"] + extra_flags + [target_url]
         try:
             proc = subprocess.run(
-                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=25
+                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30
             )
             if proc.returncode == 0 and proc.stdout.strip():
                 break
@@ -226,8 +243,8 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
     tmp_dir = tempfile.mkdtemp(prefix="pvlm_")
     out_tpl = os.path.join(tmp_dir, "%(title).120s.%(ext)s")
 
-    def build_cmd(fallback: bool = False, extra_client: Optional[str] = None):
-        cmd = base_ytdlp_args(extra_client) + ["--no-playlist", "-o", out_tpl]
+    def build_cmd(fallback: bool = False, extra_client: Optional[str] = None, use_cookies: bool = True):
+        cmd = base_ytdlp_args(extra_client, use_cookies) + ["--no-playlist", "-o", out_tpl]
         if fallback:
             cmd += ["-f", "ba/b" if mode == "audio" else "bv*+ba/b"]
         elif format_id:
@@ -269,12 +286,25 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
             pass
 
     has_cookies = Path(COOKIES_PATH).exists()
-    first_client = "tv" if has_cookies else "tv_embedded,mweb"
+    dl_strategies = (
+        [
+            (False, "web_safari,mweb", True),
+            (False, "android_vr", False),
+            (True, "tv_embedded,web_embedded", False),
+            (True, None, True),
+        ]
+        if has_cookies
+        else [
+            (False, "android_vr", False),
+            (False, "web_safari,mweb", False),
+            (True, "tv_embedded,web_embedded", False),
+        ]
+    )
     proc = None
-    for fallback, client in ((False, first_client), (True, None)):
+    for fallback, client, use_cookies in dl_strategies:
         try:
             proc = subprocess.run(
-                build_cmd(fallback, client),
+                build_cmd(fallback, client, use_cookies),
                 capture_output=True,
                 text=True,
                 encoding="utf-8",

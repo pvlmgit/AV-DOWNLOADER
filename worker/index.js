@@ -1,4 +1,4 @@
-const HEALTH_URL = "https://avdl-api.pvlm.site/health";
+const HEALTH_URL = "https://av-downloader.onrender.com/health";
 
 export default {
   async fetch(request, env) {
