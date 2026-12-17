@@ -10,10 +10,12 @@ const ACCENTS = [
   { name: "Cyan", color: "#06B6D4", soft: "#102E36" },
 ];
 
+const DEFAULT_API_BASE = "https://av-downloader.onrender.com";
+
 const state = {
   mode: "video",
   quality: "best",
-  apiBase: localStorage.getItem("pvlm_api_base") || "",
+  apiBase: localStorage.getItem("pvlm_api_base") || DEFAULT_API_BASE,
   theme: localStorage.getItem("pvlm_theme") || "dark",
   accentIdx: Number(localStorage.getItem("pvlm_accent") || 0),
   queue: [],

@@ -36,6 +36,7 @@ def safe_filename(name: str) -> str:
     return re.sub(r'[\\/:*?"<>|]+', "-", name).strip() or "pvlm-download"
 
 
+@app.get("/")
 @app.get("/health")
 def health():
     return {"ok": True, "service": "PVLM AV DOWNLOADER API"}
