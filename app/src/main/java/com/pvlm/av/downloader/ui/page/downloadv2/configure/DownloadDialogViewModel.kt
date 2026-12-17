@@ -120,9 +120,11 @@ class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel(
                 DownloadUtil.getPlaylistOrVideoInfo(
                         playlistURL = url,
                         downloadPreferences = preferences,
+                        taskKey = "FetchPlaylist_$url",
                     )
                     .onSuccess { info ->
                         withContext(Dispatchers.Main) {
+                            mSheetStateFlow.update { SheetState.InputUrl }
                             when (info) {
                                 is PlaylistResult -> {
                                     mSelectionStateFlow.update {
@@ -140,7 +142,9 @@ class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel(
                         }
                     }
                     .onFailure { th ->
-                        mSheetStateFlow.update { SheetState.Error(action = action, throwable = th) }
+                        withContext(Dispatchers.Main) {
+                            mSheetStateFlow.update { SheetState.Error(action = action, throwable = th) }
+                        }
                     }
             }
         mSheetStateFlow.update { SheetState.Loading(taskKey = "FetchPlaylist_$url", job = job) }
@@ -158,6 +162,7 @@ class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel(
                     )
                     .onSuccess { info ->
                         withContext(Dispatchers.Main) {
+                            mSheetStateFlow.update { SheetState.InputUrl }
                             mSelectionStateFlow.update {
                                 SelectionState.FormatSelection(info = info)
                             }
