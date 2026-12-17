@@ -71,10 +71,11 @@ def find_ffmpeg() -> Optional[str]:
 def base_ytdlp_args(extra_client: Optional[str] = None, use_cookies: bool = True) -> list[str]:
     args = [
         "yt-dlp",
+        "--force-ipv4",
         "--no-warnings",
         "--no-check-certificates",
         "--socket-timeout",
-        "10",
+        "12",
         "--retries",
         "1",
     ]
@@ -111,31 +112,35 @@ def get_info(req: InfoRequest):
     has_cookies = Path(COOKIES_PATH).exists()
     strategies = (
         [
-            ("android_vr", False),
-            ("tv_embedded,mweb", True),
+            ("ios", False),
+            ("web", True),
         ]
         if has_cookies
         else [
-            ("android_vr", False),
-            ("tv_embedded,mweb", False),
+            ("ios", False),
+            ("mweb", False),
         ]
     )
     proc = None
+    last_err = ""
     for client, use_cookies in strategies:
         cmd = base_ytdlp_args(client, use_cookies) + ["--dump-single-json"] + extra_flags + [target_url]
         try:
             proc = subprocess.run(
-                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=18
+                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=22
             )
             if proc.returncode == 0 and proc.stdout.strip():
                 break
+            lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
+            if lines:
+                last_err = f"[{client}] {lines[-1]}"
         except subprocess.TimeoutExpired:
+            last_err = f"[{client}] timed out after 22s"
+            proc = None
             continue
 
     if not proc or proc.returncode != 0 or not proc.stdout.strip():
-        lines = [l for l in ((proc.stderr if proc else "") or "").splitlines() if l.strip()]
-        msg = lines[-1] if lines else "Failed to extract media info"
-        raise HTTPException(status_code=400, detail=msg)
+        raise HTTPException(status_code=400, detail=last_err or "Failed to extract media info")
 
     data = json.loads(proc.stdout)
     if data.get("_type") == "playlist" and data.get("entries"):
@@ -280,16 +285,17 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
     has_cookies = Path(COOKIES_PATH).exists()
     dl_strategies = (
         [
-            (False, "android_vr", False),
-            (True, "tv_embedded,mweb", True),
+            (False, "ios", False),
+            (True, "web", True),
         ]
         if has_cookies
         else [
-            (False, "android_vr", False),
-            (True, "tv_embedded,mweb", False),
+            (False, "ios", False),
+            (True, "mweb", False),
         ]
     )
     proc = None
+    last_err = ""
     for fallback, client, use_cookies in dl_strategies:
         try:
             proc = subprocess.run(
@@ -302,15 +308,18 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
             )
             if proc.returncode == 0:
                 break
+            lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
+            if lines:
+                last_err = f"[{client}] {lines[-1]}"
         except subprocess.TimeoutExpired:
+            last_err = f"[{client}] download timed out"
+            proc = None
             continue
 
     files = [p for p in Path(tmp_dir).glob("*") if p.is_file() and not p.name.endswith(".part")]
     if not proc or proc.returncode != 0 or not files:
-        lines = [l for l in ((proc.stderr if proc else "") or "").splitlines() if l.strip()]
         cleanup_dir(tmp_dir)
-        msg = lines[-1] if lines else "Download timed out or failed"
-        raise HTTPException(status_code=500, detail=msg)
+        raise HTTPException(status_code=500, detail=last_err or "Download timed out or failed")
 
     target = files[0]
     return tmp_dir, str(target), safe_filename(target.name)
