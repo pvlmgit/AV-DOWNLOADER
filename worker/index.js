@@ -1,4 +1,4 @@
-const RENDER_HEALTH_URL = "https://av-downloader.onrender.com/health";
+const HEALTH_URL = "https://avdl-api.pvlm.site/health";
 
 export default {
   async fetch(request, env) {
@@ -6,7 +6,7 @@ export default {
   },
   async scheduled(_controller, _env, ctx) {
     ctx.waitUntil(
-      fetch(RENDER_HEALTH_URL, { method: "GET" }).catch(() => {})
+      fetch(HEALTH_URL, { method: "GET" }).catch(() => {})
     );
   },
 };

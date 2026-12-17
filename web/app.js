@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://mwbzlmlgwxdrjbfjfguq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_s70OdQer2bKBHq4CbOCNHQ_pv7SfbcF";
 const IS_LOCAL = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const DEFAULT_API_BASE = IS_LOCAL ? `http://${location.hostname}:8000` : "https://av-downloader.onrender.com";
+const DEFAULT_API_BASE = IS_LOCAL ? `http://${location.hostname}:8095` : "https://avdl-api.pvlm.site";
 
 const ACCENTS = [
   { name: "One UI Blue", dark: "#42A5F5", light: "#1976D2", darkSoft: "#1A2C3D", lightSoft: "#E3F0FD" },
@@ -21,7 +21,11 @@ const state = {
   quality: "best",
   playlist: false,
   playlistTouched: false,
-  apiBase: IS_LOCAL ? DEFAULT_API_BASE : (localStorage.getItem("pvlm_api_base") || DEFAULT_API_BASE),
+  apiBase:
+    IS_LOCAL
+      ? DEFAULT_API_BASE
+      : (localStorage.getItem("pvlm_api_base") || "").replace("https://av-downloader.onrender.com", "") ||
+        DEFAULT_API_BASE,
   theme: localStorage.getItem("pvlm_theme") || "dark",
   accentIdx: Number(localStorage.getItem("pvlm_accent") || 0),
   queue: [],
