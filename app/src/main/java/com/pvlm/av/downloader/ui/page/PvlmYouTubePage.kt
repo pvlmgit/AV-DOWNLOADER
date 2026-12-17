@@ -4,13 +4,16 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.os.Build
 import com.pvlm.av.downloader.ui.common.LocalDarkTheme
 import com.pvlm.av.downloader.ui.theme.PvlmUiPrefs
 import androidx.activity.compose.BackHandler
@@ -134,6 +137,16 @@ private const val YT_ADBLOCK_JS =
           '.ad-interrupting .video-ads, ytm-mealbar-promo-renderer { display: none !important; }';
         (document.head || document.documentElement).appendChild(style);
       }
+      if (!window.__pvlmPlayHook) {
+        window.__pvlmPlayHook = true;
+        document.addEventListener('play', function(e) {
+          try {
+            if (e && e.target && (e.target.tagName === 'VIDEO' || e.target.tagName === 'AUDIO')) {
+              if (window.PvlmYt && window.PvlmYt.onVideoPlay) window.PvlmYt.onVideoPlay();
+            }
+          } catch (err) {}
+        }, true);
+      }
       if (!window.__pvlmAdBlockerRunning) {
         window.__pvlmAdBlockerRunning = true;
         setInterval(function() {
@@ -186,11 +199,10 @@ fun PvlmYouTubePage(
         isAudio = PvlmUiPrefs.defaultAudioOnly
     }
 
-    // Pause video/music when switching away from YouTube tab; stop background music player when entering YouTube
+    // Pause YouTube playback when leaving tab; do NOT stop app music just for opening YouTube (stops only when a YT video plays)
     LaunchedEffect(isActive, webViewRef) {
         val wv = webViewRef ?: return@LaunchedEffect
         if (isActive) {
-            PvlmAudioController.pause()
             wv.onResume()
         } else {
             wv.evaluateJavascript(
@@ -201,19 +213,30 @@ fun PvlmYouTubePage(
         }
     }
 
-    // Sync YouTube theme with app dark/light theme
+    // Auto-sync YouTube Dark / Light theme whenever app theme changes
+    var lastAppliedDark by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(isDark, webViewRef) {
         val wv = webViewRef ?: return@LaunchedEffect
-        val prefCookie = if (isDark) "PREF=f6=400; domain=.youtube.com; path=/" else "PREF=f6=0; domain=.youtube.com; path=/"
+        val prefCookie =
+            if (isDark) "PREF=f6=400; domain=.youtube.com; path=/"
+            else "PREF=f6=80000; domain=.youtube.com; path=/"
         CookieManager.getInstance().setCookie("https://m.youtube.com", prefCookie)
+        CookieManager.getInstance().setCookie("https://www.youtube.com", prefCookie)
         CookieManager.getInstance().flush()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             wv.settings.isAlgorithmicDarkeningAllowed = isDark
         }
         val js =
-            if (isDark) "document.documentElement.setAttribute('dark','');document.documentElement.style.colorScheme='dark';"
-            else "document.documentElement.removeAttribute('dark');document.documentElement.style.colorScheme='light';"
+            if (isDark) {
+                "document.documentElement.setAttribute('dark','');document.documentElement.style.colorScheme='dark';"
+            } else {
+                "document.documentElement.removeAttribute('dark');document.documentElement.style.colorScheme='light';"
+            }
         wv.evaluateJavascript(js, null)
+        if (lastAppliedDark != null && lastAppliedDark != isDark) {
+            wv.reload()
+        }
+        lastAppliedDark = isDark
     }
 
     val selectionState by dialogViewModel.selectionStateFlow.collectAsStateWithLifecycle()
@@ -323,6 +346,19 @@ fun PvlmYouTubePage(
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.mediaPlaybackRequiresUserGesture = false
+                        addJavascriptInterface(
+                            object {
+                                @JavascriptInterface
+                                fun onVideoPlay() {
+                                    Handler(Looper.getMainLooper()).post {
+                                        if (PvlmAudioController.isPlaying) {
+                                            PvlmAudioController.pause()
+                                        }
+                                    }
+                                }
+                            },
+                            "PvlmYt",
+                        )
                         webChromeClient = WebChromeClient()
                         webViewClient =
                             object : WebViewClient() {
@@ -370,8 +406,12 @@ fun PvlmYouTubePage(
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             settings.isAlgorithmicDarkeningAllowed = isDark
                         }
-                        val prefCookie = if (isDark) "PREF=f6=400; domain=.youtube.com; path=/" else "PREF=f6=0; domain=.youtube.com; path=/"
+                        val prefCookie =
+                            if (isDark) "PREF=f6=400; domain=.youtube.com; path=/"
+                            else "PREF=f6=80000; domain=.youtube.com; path=/"
                         CookieManager.getInstance().setCookie("https://m.youtube.com", prefCookie)
+                        CookieManager.getInstance().setCookie("https://www.youtube.com", prefCookie)
+                        CookieManager.getInstance().flush()
                         loadUrl(PvlmUiPrefs.lastYouTubeUrl)
                         webViewRef = this
                     }

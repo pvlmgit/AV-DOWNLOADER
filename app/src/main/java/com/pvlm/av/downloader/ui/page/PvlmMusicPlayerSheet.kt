@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -180,14 +181,20 @@ fun GlobalMusicPlayerOverlay(modifier: Modifier = Modifier) {
             contentAlignment = Alignment.BottomCenter,
         ) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                shadowElevation = 8.dp,
+                shadowElevation = 20.dp,
                 modifier =
                     Modifier.fillMaxWidth()
-                        .padding(start = 18.dp, end = 18.dp, bottom = 86.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .padding(start = 18.dp, end = 18.dp, bottom = 88.dp)
+                        .shadow(
+                            elevation = 24.dp,
+                            shape = RoundedCornerShape(22.dp),
+                            ambientColor = Color.Black.copy(alpha = 0.75f),
+                            spotColor = Color.Black.copy(alpha = 0.85f),
+                        )
+                        .clip(RoundedCornerShape(22.dp))
                         .clickable { PvlmAudioController.expand() },
             ) {
                 Row(

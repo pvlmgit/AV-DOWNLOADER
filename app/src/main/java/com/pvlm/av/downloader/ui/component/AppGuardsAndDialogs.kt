@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -478,14 +479,17 @@ fun DonateDialog(onDismiss: () -> Unit) {
             "RCBC" to R.drawable.qr_rcbc,
         )
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         ) {
             Column(
-                modifier = Modifier.padding(22.dp),
+                modifier = Modifier.padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -551,17 +555,17 @@ fun DonateDialog(onDismiss: () -> Unit) {
                     }
                 }
 
-                // Pure white scan-safe QR frame
+                // Large pure white scan-safe QR frame
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = Color.White,
-                    modifier = Modifier.size(236.dp),
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                 ) {
                     Image(
                         painter = painterResource(id = tabs[selectedTab].second),
                         contentDescription = "${tabs[selectedTab].first} QR Code",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize().padding(10.dp),
+                        modifier = Modifier.fillMaxSize().padding(8.dp),
                     )
                 }
 

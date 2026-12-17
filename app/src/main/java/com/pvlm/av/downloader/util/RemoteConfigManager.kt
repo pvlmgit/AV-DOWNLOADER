@@ -201,7 +201,7 @@ object RemoteConfigManager {
             }
             val n =
                 NotificationCompat.Builder(context, channelId)
-                    .setSmallIcon(R.drawable.ic_stat_seal)
+                    .setSmallIcon(R.drawable.ic_stat_pvlm)
                     .setContentTitle("Update Available • v$versionName")
                     .setContentText("Tap to update PVLM AV DOWNLOADER")
                     .setAutoCancel(true)

@@ -244,7 +244,7 @@ object PvlmAudioController {
 
             val notif =
                 builder
-                    .setSmallIcon(R.drawable.ic_stat_seal)
+                    .setSmallIcon(R.drawable.ic_stat_pvlm)
                     .setContentTitle(title)
                     .setContentText(artist)
                     .setContentIntent(openIntent)
