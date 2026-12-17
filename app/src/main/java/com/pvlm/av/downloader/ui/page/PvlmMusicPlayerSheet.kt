@@ -1,6 +1,8 @@
 package com.pvlm.av.downloader.ui.page
 
-import android.media.MediaPlayer
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,11 +18,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Lyrics
 import androidx.compose.material.icons.outlined.MusicNote
@@ -46,16 +52,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pvlm.av.downloader.database.objects.DownloadedVideoInfo
+import com.pvlm.av.downloader.util.PvlmAudioController
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -64,7 +70,35 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
-private suspend fun fetchOnlineLyrics(rawTitle: String): String? =
+private data class SyncedLyricLine(val timeMs: Int, val text: String)
+
+private data class LyricsResult(
+    val synced: List<SyncedLyricLine> = emptyList(),
+    val plain: String? = null,
+)
+
+private fun parseLrc(lrc: String): List<SyncedLyricLine> {
+    val regex = Regex("""\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?](.*)""")
+    return lrc.lines()
+        .mapNotNull { line ->
+            val m = regex.find(line.trim()) ?: return@mapNotNull null
+            val min = m.groupValues[1].toIntOrNull() ?: 0
+            val sec = m.groupValues[2].toIntOrNull() ?: 0
+            val fracStr = m.groupValues[3]
+            val ms =
+                when (fracStr.length) {
+                    1 -> fracStr.toInt() * 100
+                    2 -> fracStr.toInt() * 10
+                    3 -> fracStr.toInt()
+                    else -> 0
+                }
+            val text = m.groupValues[4].trim()
+            if (text.isEmpty()) null else SyncedLyricLine((min * 60 + sec) * 1000 + ms, text)
+        }
+        .sortedBy { it.timeMs }
+}
+
+private suspend fun fetchOnlineLyrics(rawTitle: String): LyricsResult =
     withContext(Dispatchers.IO) {
         try {
             val cleaned =
@@ -72,7 +106,7 @@ private suspend fun fetchOnlineLyrics(rawTitle: String): String? =
                     .replace(Regex("""\([^)]*\)|\[[^]]*]"""), "")
                     .replace(Regex("""(?i)official\s*(music\s*)?video|audio|lyrics|hd|4k|mv"""), "")
                     .trim()
-            if (cleaned.isBlank()) return@withContext null
+            if (cleaned.isBlank()) return@withContext LyricsResult()
             val q = URLEncoder.encode(cleaned, "UTF-8")
             val conn =
                 (URL("https://lrclib.net/api/search?q=$q").openConnection() as HttpURLConnection)
@@ -85,17 +119,114 @@ private suspend fun fetchOnlineLyrics(rawTitle: String): String? =
             if (conn.responseCode in 200..299) {
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
                 val arr = JSONArray(body)
+                var bestPlain: String? = null
                 for (i in 0 until arr.length()) {
                     val item = arr.getJSONObject(i)
-                    val plain = item.optString("plainLyrics", "").trim()
-                    if (plain.isNotBlank()) return@withContext plain
+                    val syncedStr = item.optString("syncedLyrics", "").trim()
+                    if (syncedStr.isNotBlank()) {
+                        val parsed = parseLrc(syncedStr)
+                        if (parsed.isNotEmpty()) {
+                            return@withContext LyricsResult(
+                                synced = parsed,
+                                plain = item.optString("plainLyrics", "").trim().ifBlank { null },
+                            )
+                        }
+                    }
+                    if (bestPlain == null) {
+                        val p = item.optString("plainLyrics", "").trim()
+                        if (p.isNotBlank()) bestPlain = p
+                    }
                 }
+                return@withContext LyricsResult(plain = bestPlain)
             }
-            null
+            LyricsResult()
         } catch (_: Exception) {
-            null
+            LyricsResult()
         }
     }
+
+/** Global Mini-Player + Full-Screen Spotify-Style Music Player with Live Synced Lyrics */
+@Composable
+fun GlobalMusicPlayerOverlay(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val track = PvlmAudioController.currentTrack ?: return
+
+    if (PvlmAudioController.isExpanded) {
+        FullScreenMusicPlayerDialog(
+            info = track,
+            isPlaying = PvlmAudioController.isPlaying,
+            currentPosMs = PvlmAudioController.currentPosMs,
+            durationMs = PvlmAudioController.durationMs,
+            repeatOne = PvlmAudioController.repeatOne,
+            hasPrev = PvlmAudioController.hasPrev(),
+            hasNext = PvlmAudioController.hasNext(),
+            onTogglePlay = { PvlmAudioController.togglePlay() },
+            onSeek = { PvlmAudioController.seekTo(it) },
+            onPrev = { PvlmAudioController.playPrev(context) },
+            onNext = { PvlmAudioController.playNext(context) },
+            onToggleRepeat = { PvlmAudioController.toggleRepeat() },
+            onMinimize = { PvlmAudioController.minimize() },
+        )
+    } else {
+        // Solid opaque floating Mini-Player above bottom nav
+        Box(
+            modifier = modifier.fillMaxSize().navigationBarsPadding(),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                shadowElevation = 8.dp,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(start = 18.dp, end = 18.dp, bottom = 86.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { PvlmAudioController.expand() },
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = { PvlmAudioController.togglePlay() }) {
+                        Icon(
+                            imageVector =
+                                if (PvlmAudioController.isPlaying) Icons.Outlined.Pause
+                                else Icons.Outlined.PlayArrow,
+                            contentDescription = "Play/Pause",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = track.videoTitle.ifBlank { File(track.videoPath).nameWithoutExtension },
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        val cur = PvlmAudioController.currentPosMs / 1000
+                        val tot = PvlmAudioController.durationMs / 1000
+                        Text(
+                            text = "%d:%02d / %d:%02d · Tap for Live Lyrics".format(cur / 60, cur % 60, tot / 60, tot % 60),
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { PvlmAudioController.stopAndClose() }) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = "Close",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun FullScreenMusicPlayerDialog(
@@ -119,13 +250,27 @@ fun FullScreenMusicPlayerDialog(
 
     var showLyrics by remember { mutableStateOf(false) }
     var lyricsLoading by remember { mutableStateOf(false) }
-    var lyricsText by remember(info.id) { mutableStateOf<String?>(null) }
+    var lyricsResult by remember(info.id) { mutableStateOf<LyricsResult?>(null) }
+    val lyricsListState = rememberLazyListState()
 
     LaunchedEffect(info.id, showLyrics) {
-        if (showLyrics && lyricsText == null && !lyricsLoading) {
+        if (showLyrics && lyricsResult == null && !lyricsLoading) {
             lyricsLoading = true
-            lyricsText = fetchOnlineLyrics(title) ?: "No lyrics found for \"$title\"."
+            lyricsResult = fetchOnlineLyrics(title)
             lyricsLoading = false
+        }
+    }
+
+    val syncedLines = lyricsResult?.synced.orEmpty()
+    val activeLineIdx =
+        remember(currentPosMs, syncedLines) {
+            if (syncedLines.isEmpty()) -1
+            else syncedLines.indexOfLast { it.timeMs <= currentPosMs }.coerceAtLeast(0)
+        }
+
+    LaunchedEffect(activeLineIdx, showLyrics) {
+        if (showLyrics && activeLineIdx >= 0 && syncedLines.isNotEmpty()) {
+            lyricsListState.animateScrollToItem((activeLineIdx - 1).coerceAtLeast(0))
         }
     }
 
@@ -133,19 +278,11 @@ fun FullScreenMusicPlayerDialog(
         onDismissRequest = onMinimize,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        // Fully opaque solid background (reduced transparency)
         Box(
             modifier =
                 Modifier.fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors =
-                                listOf(
-                                    accent.copy(alpha = 0.28f),
-                                    MaterialTheme.colorScheme.background,
-                                    MaterialTheme.colorScheme.background,
-                                )
-                        )
-                    )
+                    .background(MaterialTheme.colorScheme.background)
                     .statusBarsPadding()
                     .navigationBarsPadding()
         ) {
@@ -168,7 +305,7 @@ fun FullScreenMusicPlayerDialog(
                         )
                     }
                     Text(
-                        text = if (showLyrics) "LYRICS" else "NOW PLAYING",
+                        text = if (showLyrics) "LIVE LYRICS" else "NOW PLAYING",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.4.sp,
@@ -178,52 +315,93 @@ fun FullScreenMusicPlayerDialog(
                         Icon(
                             Icons.Outlined.Lyrics,
                             contentDescription = "Lyrics",
-                            tint =
-                                if (showLyrics) accent
-                                else MaterialTheme.colorScheme.onBackground,
+                            tint = if (showLyrics) accent else MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(24.dp),
                         )
                     }
                 }
 
-                // Center: Either Album Artwork or Spotify-style Online Lyrics
+                // Center: Solid Album Card OR Live Synced Spotify-Style Lyrics
                 if (showLyrics) {
                     Surface(
                         shape = RoundedCornerShape(24.dp),
-                        color = accent.copy(alpha = 0.14f),
-                        modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 14.dp),
                     ) {
-                        if (lyricsLoading) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                        when {
+                            lyricsLoading -> {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        CircularProgressIndicator(color = accent)
+                                        Text(
+                                            "Fetching live lyrics…",
+                                            fontSize = 13.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                            syncedLines.isNotEmpty() -> {
+                                LazyColumn(
+                                    state = lyricsListState,
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 28.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    modifier = Modifier.fillMaxSize(),
                                 ) {
-                                    CircularProgressIndicator(color = accent)
+                                    itemsIndexed(syncedLines, key = { idx, l -> "${idx}_${l.timeMs}" }) {
+                                        idx,
+                                        line ->
+                                        val isActive = idx == activeLineIdx
+                                        val textColor by
+                                            animateColorAsState(
+                                                targetValue =
+                                                    if (isActive) MaterialTheme.colorScheme.onSurface
+                                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
+                                                animationSpec = tween(220),
+                                                label = "lyricColor",
+                                            )
+                                        Text(
+                                            text = line.text,
+                                            fontSize = if (isActive) 22.sp else 18.sp,
+                                            fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            lineHeight = 30.sp,
+                                            color = textColor,
+                                            modifier =
+                                                Modifier.fillMaxWidth()
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clickable { onSeek(line.timeMs) }
+                                                    .padding(vertical = 2.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            !lyricsResult?.plain.isNullOrBlank() -> {
+                                Column(
+                                    modifier =
+                                        Modifier.fillMaxSize()
+                                            .verticalScroll(rememberScrollState())
+                                            .padding(22.dp)
+                                ) {
                                     Text(
-                                        "Searching online lyrics…",
-                                        fontSize = 13.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        text = lyricsResult?.plain ?: "",
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        lineHeight = 30.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
                             }
-                        } else {
-                            Column(
-                                modifier =
-                                    Modifier.fillMaxSize()
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(22.dp)
-                            ) {
-                                Text(
-                                    text = lyricsText ?: "",
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    lineHeight = 32.sp,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                )
+                            else -> {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "No lyrics found for \"$title\".",
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -235,13 +413,9 @@ fun FullScreenMusicPlayerDialog(
                     ) {
                         Box(
                             modifier =
-                                Modifier.size(230.dp)
+                                Modifier.size(224.dp)
                                     .clip(RoundedCornerShape(32.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(accent, accent.copy(alpha = 0.45f))
-                                        )
-                                    ),
+                                    .background(accent),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -251,16 +425,15 @@ fun FullScreenMusicPlayerDialog(
                                 modifier = Modifier.size(84.dp),
                             )
                         }
-                        Spacer(Modifier.height(24.dp))
-                        // Spotify-style Lyrics Quick Pill
+                        Spacer(Modifier.height(22.dp))
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surface,
-                            modifier =
-                                Modifier.clip(CircleShape).clickable { showLyrics = true },
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.clip(CircleShape).clickable { showLyrics = true },
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
@@ -271,8 +444,8 @@ fun FullScreenMusicPlayerDialog(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
-                                    text = "Show Lyrics",
-                                    fontSize = 12.sp,
+                                    text = "Live Lyrics",
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
@@ -282,7 +455,7 @@ fun FullScreenMusicPlayerDialog(
                 }
 
                 // Track Info + Seekbar + Controls
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = title,
                         fontSize = 20.sp,
@@ -298,19 +471,13 @@ fun FullScreenMusicPlayerDialog(
                         overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-
                     Slider(
                         value = currentPosMs.toFloat().coerceIn(0f, durationMs.toFloat()),
                         onValueChange = { onSeek(it.toInt()) },
                         valueRange = 0f..durationMs.toFloat(),
-                        colors =
-                            SliderDefaults.colors(
-                                thumbColor = accent,
-                                activeTrackColor = accent,
-                            ),
+                        colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
                         modifier = Modifier.fillMaxWidth(),
                     )
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -328,7 +495,6 @@ fun FullScreenMusicPlayerDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -338,9 +504,7 @@ fun FullScreenMusicPlayerDialog(
                             Icon(
                                 Icons.Outlined.Repeat,
                                 contentDescription = "Repeat",
-                                tint =
-                                    if (repeatOne) accent
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (repeatOne) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         IconButton(onClick = onPrev, enabled = hasPrev) {
@@ -362,8 +526,7 @@ fun FullScreenMusicPlayerDialog(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector =
-                                    if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                                 contentDescription = if (isPlaying) "Pause" else "Play",
                                 tint = Color.White,
                                 modifier = Modifier.size(34.dp),

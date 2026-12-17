@@ -98,6 +98,7 @@ import com.pvlm.av.downloader.util.FORMAT_COMPATIBILITY
 import com.pvlm.av.downloader.util.HIGH
 import com.pvlm.av.downloader.util.LOW
 import com.pvlm.av.downloader.util.MEDIUM
+import com.pvlm.av.downloader.util.PvlmAudioController
 import com.pvlm.av.downloader.util.RES_1080P
 import com.pvlm.av.downloader.util.RES_480P
 import com.pvlm.av.downloader.util.RES_720P
@@ -185,10 +186,11 @@ fun PvlmYouTubePage(
         isAudio = PvlmUiPrefs.defaultAudioOnly
     }
 
-    // Pause video/music when switching away from YouTube tab; resume when returning
+    // Pause video/music when switching away from YouTube tab; stop background music player when entering YouTube
     LaunchedEffect(isActive, webViewRef) {
         val wv = webViewRef ?: return@LaunchedEffect
         if (isActive) {
+            PvlmAudioController.pause()
             wv.onResume()
         } else {
             wv.evaluateJavascript(

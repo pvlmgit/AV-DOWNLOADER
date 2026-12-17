@@ -72,6 +72,7 @@ import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
 import com.pvlm.av.downloader.ui.theme.LocalPvlmLayoutPadding
 import com.pvlm.av.downloader.util.DatabaseUtil
 import com.pvlm.av.downloader.util.FileUtil
+import com.pvlm.av.downloader.util.PvlmAudioController
 import com.pvlm.av.downloader.util.makeToast
 import java.io.File
 import java.text.DateFormat
@@ -91,61 +92,10 @@ fun PvlmFilesPage() {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var confirmDeleteInfo by remember { mutableStateOf<DownloadedVideoInfo?>(null) }
 
-    // Built-in Audio Player state
-    var playingInfo by remember { mutableStateOf<DownloadedVideoInfo?>(null) }
-    var expandPlayer by remember { mutableStateOf(false) }
-    var repeatOne by remember { mutableStateOf(false) }
-    var isPlaying by remember { mutableStateOf(false) }
-    var currentPosMs by remember { mutableIntStateOf(0) }
-    var durationMs by remember { mutableIntStateOf(1) }
-    val mediaPlayer = remember { MediaPlayer() }
-
     val audioLibrary =
         remember(history) {
-            history.reversed().filter { File(it.videoPath).extension.uppercase() in AUDIO_EXTS }
+            history.reversed().filter { PvlmAudioController.isAudioPath(it.videoPath) }
         }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            runCatching {
-                if (mediaPlayer.isPlaying) mediaPlayer.stop()
-                mediaPlayer.release()
-            }
-        }
-    }
-
-    LaunchedEffect(playingInfo, isPlaying) {
-        while (playingInfo != null && isPlaying) {
-            runCatching {
-                currentPosMs = mediaPlayer.currentPosition
-                durationMs = mediaPlayer.duration.coerceAtLeast(1)
-            }
-            delay(400)
-        }
-    }
-
-    fun playAudioInApp(info: DownloadedVideoInfo) {
-        val f = File(info.videoPath)
-        if (!f.exists()) {
-            context.makeToast("Audio file not found")
-            return
-        }
-        runCatching {
-            mediaPlayer.reset()
-            mediaPlayer.setDataSource(info.videoPath)
-            mediaPlayer.prepare()
-            mediaPlayer.isLooping = repeatOne
-            mediaPlayer.setOnCompletionListener {
-                if (!repeatOne) isPlaying = false
-            }
-            mediaPlayer.start()
-            playingInfo = info
-            expandPlayer = true
-            durationMs = mediaPlayer.duration.coerceAtLeast(1)
-            currentPosMs = 0
-            isPlaying = true
-        }.onFailure { context.makeToast("Cannot play audio") }
-    }
     val hPad = LocalPvlmLayoutPadding.current
 
     val filtered =
@@ -300,7 +250,7 @@ fun PvlmFilesPage() {
                         isLast = index == pageItems.lastIndex,
                         onClick = {
                             if (isAudio) {
-                                playAudioInApp(info)
+                                PvlmAudioController.playTrack(context, info, audioLibrary)
                             } else {
                                 FileUtil.openFile(info.videoPath) {
                                     context.makeToast("File not found")
@@ -350,129 +300,6 @@ fun PvlmFilesPage() {
             item(key = "files_ad") {
                 AdBanner(applyNavBarsPadding = false)
             }
-        }
-    }
-
-    // Built-in Mini Audio Player Bar (tap to expand full Spotify-style player + lyrics)
-    playingInfo?.let { info ->
-        if (expandPlayer) {
-            val idx = audioLibrary.indexOfFirst { it.id == info.id }
-            FullScreenMusicPlayerDialog(
-                info = info,
-                isPlaying = isPlaying,
-                currentPosMs = currentPosMs,
-                durationMs = durationMs,
-                repeatOne = repeatOne,
-                hasPrev = idx > 0,
-                hasNext = idx >= 0 && idx < audioLibrary.lastIndex,
-                onTogglePlay = {
-                    runCatching {
-                        if (mediaPlayer.isPlaying) {
-                            mediaPlayer.pause()
-                            isPlaying = false
-                        } else {
-                            mediaPlayer.start()
-                            isPlaying = true
-                        }
-                    }
-                },
-                onSeek = { pos ->
-                    currentPosMs = pos
-                    runCatching { mediaPlayer.seekTo(pos) }
-                },
-                onPrev = { if (idx > 0) playAudioInApp(audioLibrary[idx - 1]) },
-                onNext = {
-                    if (idx >= 0 && idx < audioLibrary.lastIndex) {
-                        playAudioInApp(audioLibrary[idx + 1])
-                    }
-                },
-                onToggleRepeat = {
-                    repeatOne = !repeatOne
-                    runCatching { mediaPlayer.isLooping = repeatOne }
-                },
-                onMinimize = { expandPlayer = false },
-            )
-        } else {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                shadowElevation = 6.dp,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 104.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .clickable { expandPlayer = true },
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        IconButton(
-                            onClick = {
-                                runCatching {
-                                    if (mediaPlayer.isPlaying) {
-                                        mediaPlayer.pause()
-                                        isPlaying = false
-                                    } else {
-                                        mediaPlayer.start()
-                                        isPlaying = true
-                                    }
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector =
-                                    if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                                contentDescription = if (isPlaying) "Pause" else "Play",
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = info.videoTitle.ifBlank { File(info.videoPath).name },
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            val curSec = currentPosMs / 1000
-                            val totSec = durationMs / 1000
-                            Text(
-                                text = "%d:%02d / %d:%02d".format(curSec / 60, curSec % 60, totSec / 60, totSec % 60),
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                runCatching { mediaPlayer.stop() }
-                                isPlaying = false
-                                playingInfo = null
-                            }
-                        ) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Close player")
-                        }
-                    }
-                    Slider(
-                        value = currentPosMs.toFloat().coerceIn(0f, durationMs.toFloat()),
-                        onValueChange = { pos ->
-                            currentPosMs = pos.toInt()
-                            runCatching { mediaPlayer.seekTo(pos.toInt()) }
-                        },
-                        valueRange = 0f..durationMs.toFloat(),
-                        colors =
-                            SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                            ),
-                        modifier = Modifier.height(24.dp),
-                    )
-                }
-            }
-        }
         }
     }
 

@@ -113,6 +113,7 @@ import com.pvlm.av.downloader.util.RES_1080P
 import com.pvlm.av.downloader.util.RES_480P
 import com.pvlm.av.downloader.util.RES_720P
 import com.pvlm.av.downloader.util.RES_HIGHEST
+import com.pvlm.av.downloader.util.PvlmAudioController
 import com.pvlm.av.downloader.util.makeToast
 import java.io.File
 import org.koin.compose.koinInject
@@ -670,8 +671,16 @@ fun PvlmDownloadPage(
                     RecentFileRow(
                         info = info,
                         onOpen = {
-                            FileUtil.openFile(info.videoPath) {
-                                context.makeToast("File not found")
+                            if (PvlmAudioController.isAudioPath(info.videoPath)) {
+                                val audioList =
+                                    history.reversed().filter {
+                                        PvlmAudioController.isAudioPath(it.videoPath)
+                                    }
+                                PvlmAudioController.playTrack(context, info, audioList)
+                            } else {
+                                FileUtil.openFile(info.videoPath) {
+                                    context.makeToast("File not found")
+                                }
                             }
                         },
                     )

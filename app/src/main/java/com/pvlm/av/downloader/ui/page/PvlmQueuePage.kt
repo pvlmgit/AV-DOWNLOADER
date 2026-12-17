@@ -236,7 +236,11 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                             is DownloadState.Running,
                             is DownloadState.FetchingInfo -> {
                                 IconButton(onClick = { confirmCancelTask = task }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = "Cancel")
+                                    Icon(
+                                        Icons.Outlined.Close,
+                                        contentDescription = "Cancel",
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
                                 }
                             }
                             is DownloadState.Completed -> {
@@ -256,7 +260,11 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                                     }
                                 }
                                 IconButton(onClick = { confirmRemoveTask = task }) {
-                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove")
+                                    Icon(
+                                        Icons.Outlined.DeleteOutline,
+                                        contentDescription = "Remove",
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
                                 }
                             }
                             is DownloadState.Error,
@@ -269,12 +277,20 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                                     )
                                 }
                                 IconButton(onClick = { confirmRemoveTask = task }) {
-                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove")
+                                    Icon(
+                                        Icons.Outlined.DeleteOutline,
+                                        contentDescription = "Remove",
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
                                 }
                             }
                             else -> {
                                 IconButton(onClick = { confirmRemoveTask = task }) {
-                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove")
+                                    Icon(
+                                        Icons.Outlined.DeleteOutline,
+                                        contentDescription = "Remove",
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
                                 }
                             }
                         }

@@ -17,6 +17,7 @@ import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewMod
 import com.pvlm.av.downloader.ui.theme.SealTheme
 import com.pvlm.av.downloader.util.DownloadUtil
 import com.pvlm.av.downloader.util.PreferenceUtil
+import com.pvlm.av.downloader.util.PvlmAudioController
 import com.pvlm.av.downloader.util.matchUrlFromSharedText
 import com.pvlm.av.downloader.util.setLanguage
 import kotlinx.coroutines.runBlocking
@@ -38,15 +39,7 @@ class MainActivity : AppCompatActivity() {
         context = this.baseContext
         AdManager.init(this)
 
-        intent.getSharedURL()?.let { url ->
-            dialogViewModel.postAction(
-                DownloadDialogViewModel.Action.FetchFormats(
-                    url = url,
-                    audioOnly = false,
-                    preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
-                )
-            )
-        }
+        handleIncomingIntent(intent)
         setContent {
             KoinContext {
                 val windowSizeClass = calculateWindowSizeClass(this)
@@ -64,6 +57,21 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent) {
+        val dataUri = intent.data
+        if (
+            intent.action == Intent.ACTION_VIEW &&
+                dataUri != null &&
+                (intent.type?.startsWith("audio/") == true ||
+                    dataUri.scheme == "content" ||
+                    dataUri.scheme == "file")
+        ) {
+            PvlmAudioController.playExternalUri(this, dataUri)
+            return
+        }
         val url = intent.getSharedURL()
         if (url != null) {
             dialogViewModel.postAction(
