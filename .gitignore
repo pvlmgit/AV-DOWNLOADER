@@ -19,3 +19,6 @@ local.properties
 *.jks
 *.keystore
 .kotlin
+.wrangler/
+__pycache__/
+*.pyc
