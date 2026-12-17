@@ -1,5 +1,19 @@
 package com.pvlm.av.downloader.ui.page
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.window.Dialog
+import com.pvlm.av.downloader.util.CONVERT_MP3
+import com.pvlm.av.downloader.util.FORMAT_COMPATIBILITY
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,6 +88,7 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
     var confirmCancelTask by remember { mutableStateOf<Task?>(null) }
     var confirmRemoveTask by remember { mutableStateOf<Task?>(null) }
     var confirmClearDone by remember { mutableStateOf(false) }
+    var inspectErrorPair by remember { mutableStateOf<Pair<Task, DownloadState.Error>?>(null) }
     val totalPages = ((allTasks.size + QUEUE_PAGE_SIZE - 1) / QUEUE_PAGE_SIZE).coerceAtLeast(1)
     val safePage = page.coerceIn(0, totalPages - 1)
     val pageItems = allTasks.drop(safePage * QUEUE_PAGE_SIZE).take(QUEUE_PAGE_SIZE)
@@ -177,7 +192,7 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                         is DownloadState.ReadyWithInfo -> "Ready"
                         is DownloadState.Completed -> "Completed"
                         is DownloadState.Canceled -> "Canceled"
-                        is DownloadState.Error -> "Failed: ${ds.throwable.message ?: "Error"}"
+                        is DownloadState.Error -> "Failed · Tap for details & fix"
                         DownloadState.Idle -> "Queued…"
                     }
 
@@ -186,6 +201,11 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                         Modifier.fillMaxWidth()
                             .clip(shape)
                             .background(MaterialTheme.colorScheme.surface)
+                            .then(
+                                if (ds is DownloadState.Error)
+                                    Modifier.clickable { inspectErrorPair = task to ds }
+                                else Modifier
+                            )
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -324,5 +344,101 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
             },
             onDismiss = { confirmClearDone = false },
         )
+    }
+
+    // Clickable Error Inspector with Format Switch Suggestion
+    inspectErrorPair?.let { (task, errState) ->
+        val rawMsg = errState.throwable.message?.ifBlank { errState.throwable.toString() } ?: "Unknown error"
+        val wasAudio = task.preferences.extractAudio
+        val altLabel = if (wasAudio) "Retry as Video (MP4)" else "Retry as Audio (MP3)"
+
+        Dialog(onDismissRequest = { inspectErrorPair = null }) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = "Download Failed",
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        text = "Tip: Try changing format (MP4 ↔ MP3), picking a different quality in Formats, or checking your internet connection.",
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.background,
+                        modifier = Modifier.fillMaxWidth().height(120.dp),
+                    ) {
+                        Text(
+                            text = rawMsg,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier =
+                                Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            val altPrefs =
+                                task.preferences.copy(
+                                    extractAudio = !wasAudio,
+                                    convertAudio = !wasAudio,
+                                    audioConvertFormat = CONVERT_MP3,
+                                    videoFormat = FORMAT_COMPATIBILITY,
+                                )
+                            downloader.remove(task)
+                            downloader.enqueue(Task(url = task.url, preferences = altPrefs))
+                            context.makeToast("Retrying as ${if (!wasAudio) "MP3" else "MP4"}…")
+                            inspectErrorPair = null
+                        },
+                        shape = CircleShape,
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = Color.White,
+                            ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(altLabel, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                val cm =
+                                    context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                        as ClipboardManager
+                                cm.setPrimaryClip(ClipData.newPlainText("Error", rawMsg))
+                                context.makeToast("Error copied")
+                            },
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Copy Error", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                        TextButton(
+                            onClick = { inspectErrorPair = null },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Close", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

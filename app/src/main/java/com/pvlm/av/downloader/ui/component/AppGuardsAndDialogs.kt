@@ -5,7 +5,11 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.pvlm.av.downloader.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,14 +67,18 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pvlm.av.downloader.BuildConfig
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
 import com.pvlm.av.downloader.util.RemoteConfigManager
 import com.pvlm.av.downloader.util.makeToast
 import com.tencent.mmkv.MMKV
+import java.net.HttpURLConnection
 import java.net.InetAddress
+import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 private val AD_BLOCKER_DNS_KEYWORDS =
     listOf("adguard", "nextdns", "controld", "mullvad", "pihole", "dnsforge", "rethinkdns", "blokada", "dns.ad")
@@ -304,8 +312,10 @@ fun FirstTimeIntroGate(content: @Composable () -> Unit) {
 @Composable
 fun FeedbackRatingDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var stars by remember { mutableIntStateOf(5) }
     var note by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -381,21 +391,57 @@ fun FeedbackRatingDialog(onDismiss: () -> Unit) {
                         Text("Star GitHub", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                     }
                     Button(
+                        enabled = !sending,
                         onClick = {
-                            val subject = Uri.encode("PVLM AV DOWNLOADER Feedback ($stars★)")
-                            val body = Uri.encode(note.ifBlank { "Rated $stars/5 stars!" })
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse(
-                                            "https://github.com/pvlmgit/AV-DOWNLOADER/issues/new?title=$subject&body=$body"
-                                        ),
+                            sending = true
+                            scope.launch(Dispatchers.IO) {
+                                val ok =
+                                    runCatching {
+                                        val conn =
+                                            (URL(
+                                                    "https://mwbzlmlgwxdrjbfjfguq.supabase.co/rest/v1/app_feedback"
+                                                )
+                                                    .openConnection() as HttpURLConnection)
+                                                .apply {
+                                                    requestMethod = "POST"
+                                                    doOutput = true
+                                                    connectTimeout = 10_000
+                                                    readTimeout = 10_000
+                                                    setRequestProperty(
+                                                        "apikey",
+                                                        "sb_publishable_s70OdQer2bKBHq4CbOCNHQ_pv7SfbcF",
+                                                    )
+                                                    setRequestProperty(
+                                                        "Content-Type",
+                                                        "application/json",
+                                                    )
+                                                    setRequestProperty("Prefer", "return=minimal")
+                                                }
+                                        val payload =
+                                            JSONObject().apply {
+                                                put("app_name", "PVLM AV DOWNLOADER")
+                                                put("package_name", context.packageName)
+                                                put("rating", stars)
+                                                put("message", note.ifBlank { "Rated $stars/5 stars" })
+                                                put("app_version", BuildConfig.VERSION_NAME)
+                                                put("device_model", android.os.Build.MODEL)
+                                            }
+                                        conn.outputStream.use {
+                                            it.write(payload.toString().toByteArray(Charsets.UTF_8))
+                                        }
+                                        val code = conn.responseCode
+                                        conn.disconnect()
+                                        code in 200..299
+                                    }.getOrDefault(false)
+                                withContext(Dispatchers.Main) {
+                                    sending = false
+                                    context.makeToast(
+                                        if (ok) "Thank you! Feedback saved."
+                                        else "Could not send feedback right now."
                                     )
-                                )
+                                    onDismiss()
+                                }
                             }
-                            context.makeToast("Thank you for your feedback!")
-                            onDismiss()
                         },
                         shape = CircleShape,
                         colors =
@@ -405,7 +451,11 @@ fun FeedbackRatingDialog(onDismiss: () -> Unit) {
                             ),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("Send", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (sending) "Sending…" else "Send",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
@@ -454,12 +504,24 @@ fun DonateDialog(onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Buy Prince Vic Lacson Mayordo a coffee to help keep PVLM AV DOWNLOADER fast, ad-free on YouTube, and continuously updated.",
+                    text = "Scan QR to support Prince Vic Lacson Mayordo and help keep PVLM AV DOWNLOADER updated.",
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White,
+                    modifier = Modifier.size(200.dp),
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.qr_donate),
+                        contentDescription = "Donate QR Code",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize().padding(10.dp),
+                    )
+                }
                 Button(
                     onClick = {
                         runCatching {

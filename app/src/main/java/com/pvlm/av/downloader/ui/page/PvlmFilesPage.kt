@@ -93,10 +93,17 @@ fun PvlmFilesPage() {
 
     // Built-in Audio Player state
     var playingInfo by remember { mutableStateOf<DownloadedVideoInfo?>(null) }
+    var expandPlayer by remember { mutableStateOf(false) }
+    var repeatOne by remember { mutableStateOf(false) }
     var isPlaying by remember { mutableStateOf(false) }
     var currentPosMs by remember { mutableIntStateOf(0) }
     var durationMs by remember { mutableIntStateOf(1) }
     val mediaPlayer = remember { MediaPlayer() }
+
+    val audioLibrary =
+        remember(history) {
+            history.reversed().filter { File(it.videoPath).extension.uppercase() in AUDIO_EXTS }
+        }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -127,9 +134,13 @@ fun PvlmFilesPage() {
             mediaPlayer.reset()
             mediaPlayer.setDataSource(info.videoPath)
             mediaPlayer.prepare()
-            mediaPlayer.setOnCompletionListener { isPlaying = false }
+            mediaPlayer.isLooping = repeatOne
+            mediaPlayer.setOnCompletionListener {
+                if (!repeatOne) isPlaying = false
+            }
             mediaPlayer.start()
             playingInfo = info
+            expandPlayer = true
             durationMs = mediaPlayer.duration.coerceAtLeast(1)
             currentPosMs = 0
             isPlaying = true
@@ -342,8 +353,46 @@ fun PvlmFilesPage() {
         }
     }
 
-    // Built-in Mini Audio Player Bar
+    // Built-in Mini Audio Player Bar (tap to expand full Spotify-style player + lyrics)
     playingInfo?.let { info ->
+        if (expandPlayer) {
+            val idx = audioLibrary.indexOfFirst { it.id == info.id }
+            FullScreenMusicPlayerDialog(
+                info = info,
+                isPlaying = isPlaying,
+                currentPosMs = currentPosMs,
+                durationMs = durationMs,
+                repeatOne = repeatOne,
+                hasPrev = idx > 0,
+                hasNext = idx >= 0 && idx < audioLibrary.lastIndex,
+                onTogglePlay = {
+                    runCatching {
+                        if (mediaPlayer.isPlaying) {
+                            mediaPlayer.pause()
+                            isPlaying = false
+                        } else {
+                            mediaPlayer.start()
+                            isPlaying = true
+                        }
+                    }
+                },
+                onSeek = { pos ->
+                    currentPosMs = pos
+                    runCatching { mediaPlayer.seekTo(pos) }
+                },
+                onPrev = { if (idx > 0) playAudioInApp(audioLibrary[idx - 1]) },
+                onNext = {
+                    if (idx >= 0 && idx < audioLibrary.lastIndex) {
+                        playAudioInApp(audioLibrary[idx + 1])
+                    }
+                },
+                onToggleRepeat = {
+                    repeatOne = !repeatOne
+                    runCatching { mediaPlayer.isLooping = repeatOne }
+                },
+                onMinimize = { expandPlayer = false },
+            )
+        } else {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
@@ -352,7 +401,9 @@ fun PvlmFilesPage() {
                 shadowElevation = 6.dp,
                 modifier =
                     Modifier.fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 104.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 104.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .clickable { expandPlayer = true },
             ) {
                 Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Row(
@@ -421,6 +472,7 @@ fun PvlmFilesPage() {
                     )
                 }
             }
+        }
         }
     }
 

@@ -97,7 +97,7 @@ private val OneUIDarkColors =
         surfaceContainerHighest = Color(0xFF2A2A2A),
         outline = Color(0x47FFFFFF),
         outlineVariant = Color(0x2EFFFFFF),
-        error = Color(0xFFFFB4AB),
+        error = Color(0xFFEF4444),
         tertiary = Color(0xFFA5D6A7),
     )
 
