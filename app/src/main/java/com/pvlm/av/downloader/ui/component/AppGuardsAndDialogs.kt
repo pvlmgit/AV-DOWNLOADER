@@ -421,6 +421,38 @@ fun FeedbackRatingDialog(onDismiss: () -> Unit) {
                                                     )
                                                     setRequestProperty("Prefer", "return=minimal")
                                                 }
+                                        val deviceName =
+                                            runCatching {
+                                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N_MR1) {
+                                                        Settings.Global.getString(
+                                                            context.contentResolver,
+                                                            Settings.Global.DEVICE_NAME,
+                                                        )
+                                                    } else null
+                                                }.getOrNull()
+                                                ?.takeIf { it.isNotBlank() }
+                                                ?: runCatching {
+                                                    Settings.Secure.getString(
+                                                        context.contentResolver,
+                                                        "bluetooth_name",
+                                                    )
+                                                }.getOrNull()
+                                                    ?.takeIf { it.isNotBlank() }
+                                                ?: "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
+                                        val publicIp =
+                                            runCatching {
+                                                val ipConn =
+                                                    (URL("https://api.ipify.org").openConnection()
+                                                            as HttpURLConnection)
+                                                        .apply {
+                                                            connectTimeout = 3_000
+                                                            readTimeout = 3_000
+                                                        }
+                                                ipConn.inputStream
+                                                    .bufferedReader()
+                                                    .use { it.readText().trim() }
+                                                    .also { ipConn.disconnect() }
+                                            }.getOrDefault("")
                                         val payload =
                                             JSONObject().apply {
                                                 put("app_name", "PVLM AV DOWNLOADER")
@@ -429,6 +461,8 @@ fun FeedbackRatingDialog(onDismiss: () -> Unit) {
                                                 put("message", note.ifBlank { "Rated $stars/5 stars" })
                                                 put("app_version", BuildConfig.VERSION_NAME)
                                                 put("device_model", android.os.Build.MODEL)
+                                                put("device_name", deviceName)
+                                                put("ip_address", publicIp)
                                             }
                                         conn.outputStream.use {
                                             it.write(payload.toString().toByteArray(Charsets.UTF_8))
