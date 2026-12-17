@@ -67,7 +67,15 @@ def find_ffmpeg() -> Optional[str]:
 
 
 def base_ytdlp_args(extra_client: Optional[str] = None) -> list[str]:
-    args = ["yt-dlp", "--no-warnings"]
+    args = [
+        "yt-dlp",
+        "--no-warnings",
+        "--no-check-certificates",
+        "--socket-timeout",
+        "15",
+        "--retries",
+        "2",
+    ]
     if shutil.which("node"):
         args += ["--js-runtimes", "node"]
     ff = find_ffmpeg()
@@ -100,15 +108,18 @@ def get_info(req: InfoRequest):
     target_url = url if want_playlist else normalize_single_url(url)
     extra_flags = ["--yes-playlist", "--flat-playlist"] if want_playlist else ["--no-playlist"]
 
-    clients = (None, "web,tv", "tv_embedded,web_creator") if Path(COOKIES_PATH).exists() else (None, "mweb,tv_embedded", "web_embedded,ios")
+    clients = ("tv", None) if Path(COOKIES_PATH).exists() else ("tv_embedded,mweb", None)
     proc = None
     for client in clients:
         cmd = base_ytdlp_args(client) + ["--dump-single-json"] + extra_flags + [target_url]
-        proc = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60
-        )
-        if proc.returncode == 0 and proc.stdout.strip():
-            break
+        try:
+            proc = subprocess.run(
+                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=25
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                break
+        except subprocess.TimeoutExpired:
+            continue
 
     if not proc or proc.returncode != 0 or not proc.stdout.strip():
         lines = [l for l in ((proc.stderr if proc else "") or "").splitlines() if l.strip()]
@@ -236,33 +247,28 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
             pass
 
     has_cookies = Path(COOKIES_PATH).exists()
-    proc = subprocess.run(
-        build_cmd(False, None), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
-    )
-    if proc.returncode != 0:
-        proc = subprocess.run(
-            build_cmd(False, "web,tv" if has_cookies else "mweb,tv_embedded"),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=240,
-        )
-    if proc.returncode != 0:
-        proc = subprocess.run(
-            build_cmd(True, "tv_embedded,web_creator" if has_cookies else "web_embedded,ios"),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=240,
-        )
+    first_client = "tv" if has_cookies else "tv_embedded,mweb"
+    proc = None
+    for fallback, client in ((False, first_client), (True, None)):
+        try:
+            proc = subprocess.run(
+                build_cmd(fallback, client),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=90,
+            )
+            if proc.returncode == 0:
+                break
+        except subprocess.TimeoutExpired:
+            continue
 
     files = [p for p in Path(tmp_dir).glob("*") if p.is_file() and not p.name.endswith(".part")]
-    if proc.returncode != 0 or not files:
-        lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
+    if not proc or proc.returncode != 0 or not files:
+        lines = [l for l in ((proc.stderr if proc else "") or "").splitlines() if l.strip()]
         cleanup_dir(tmp_dir)
-        msg = lines[-1] if lines else "Download failed"
+        msg = lines[-1] if lines else "Download timed out or failed"
         raise HTTPException(status_code=500, detail=msg)
 
     target = files[0]
