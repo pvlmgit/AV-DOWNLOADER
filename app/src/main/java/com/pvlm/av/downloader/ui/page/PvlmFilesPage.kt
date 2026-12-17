@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AudioFile
@@ -48,6 +50,7 @@ import com.pvlm.av.downloader.ui.component.OneUIEasing
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
 import com.pvlm.av.downloader.ui.component.OneUIRow
+import com.pvlm.av.downloader.ui.component.oneUILazyItemShape
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
 import com.pvlm.av.downloader.util.DatabaseUtil
 import com.pvlm.av.downloader.util.FileUtil
@@ -177,84 +180,87 @@ fun PvlmFilesPage() {
                 }
             }
         } else {
-            item {
-                OneUIGroupTitle("Downloaded")
-                OneUIGroupCard {
-                    filtered.forEachIndexed { index, info ->
-                        val file = File(info.videoPath)
-                        val ext = file.extension.uppercase().ifBlank { "MEDIA" }
-                        val isAudio = ext in AUDIO_EXTS
-                        val sizeText =
-                            if (file.exists()) Formatter.formatShortFileSize(context, file.length())
-                            else "Missing"
-                        val dateText =
-                            if (file.exists()) {
-                                DateFormat.getDateInstance(DateFormat.MEDIUM)
-                                    .format(Date(file.lastModified()))
-                            } else ""
-                        val subtitle =
-                            listOfNotNull(ext, sizeText, dateText.ifBlank { null })
-                                .joinToString(" · ")
+            item(key = "files_header") { OneUIGroupTitle("Downloaded") }
+            itemsIndexed(items = filtered, key = { _, info -> info.id }) { index, info ->
+                val file = File(info.videoPath)
+                val ext = file.extension.uppercase().ifBlank { "MEDIA" }
+                val isAudio = ext in AUDIO_EXTS
+                val sizeText =
+                    if (file.exists()) Formatter.formatShortFileSize(context, file.length())
+                    else "Missing"
+                val dateText =
+                    if (file.exists()) {
+                        DateFormat.getDateInstance(DateFormat.MEDIUM)
+                            .format(Date(file.lastModified()))
+                    } else ""
+                val subtitle =
+                    listOfNotNull(ext, sizeText, dateText.ifBlank { null }).joinToString(" · ")
+                val shape = oneUILazyItemShape(index, filtered.lastIndex)
 
-                        OneUIRow(
-                            title = info.videoTitle.ifBlank { file.name },
-                            subtitle = subtitle,
-                            icon = {
-                                Icon(
-                                    imageVector =
-                                        if (isAudio) Icons.Outlined.AudioFile
-                                        else Icons.Outlined.VideoFile,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                            isLast = index == filtered.lastIndex,
-                            onClick = {
-                                FileUtil.openFile(info.videoPath) {
-                                    context.makeToast("File not found")
-                                }
-                            },
-                            trailing = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(
-                                        onClick = {
-                                            FileUtil.createIntentForSharingFile(info.videoPath)
-                                                ?.let { intent ->
-                                                    context.startActivity(
-                                                        Intent.createChooser(intent, "Share file")
-                                                    )
-                                                } ?: context.makeToast("File not found")
-                                        }
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.Share,
-                                            contentDescription = "Share",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(19.dp),
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            scope.launch(Dispatchers.IO) {
-                                                DatabaseUtil.deleteInfoList(
-                                                    listOf(info),
-                                                    deleteFile = true,
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clip(shape)
+                            .background(MaterialTheme.colorScheme.surface)
+                ) {
+                    OneUIRow(
+                        title = info.videoTitle.ifBlank { file.name },
+                        subtitle = subtitle,
+                        icon = {
+                            Icon(
+                                imageVector =
+                                    if (isAudio) Icons.Outlined.AudioFile
+                                    else Icons.Outlined.VideoFile,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        isLast = index == filtered.lastIndex,
+                        onClick = {
+                            FileUtil.openFile(info.videoPath) {
+                                context.makeToast("File not found")
+                            }
+                        },
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = {
+                                        FileUtil.createIntentForSharingFile(info.videoPath)
+                                            ?.let { intent ->
+                                                context.startActivity(
+                                                    Intent.createChooser(intent, "Share file")
                                                 )
-                                            }
-                                            context.makeToast("Deleted")
-                                        }
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.DeleteOutline,
-                                            contentDescription = "Delete",
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(19.dp),
-                                        )
+                                            } ?: context.makeToast("File not found")
                                     }
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Share,
+                                        contentDescription = "Share",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(19.dp),
+                                    )
                                 }
-                            },
-                        )
-                    }
+                                IconButton(
+                                    onClick = {
+                                        scope.launch(Dispatchers.IO) {
+                                            DatabaseUtil.deleteInfoList(
+                                                listOf(info),
+                                                deleteFile = true,
+                                            )
+                                        }
+                                        context.makeToast("Deleted")
+                                    }
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.DeleteOutline,
+                                        contentDescription = "Delete",
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(19.dp),
+                                    )
+                                }
+                            }
+                        },
+                    )
                 }
             }
         }

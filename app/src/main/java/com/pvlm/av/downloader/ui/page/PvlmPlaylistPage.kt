@@ -12,13 +12,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -36,7 +36,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,9 +52,9 @@ import androidx.compose.ui.unit.sp
 import com.pvlm.av.downloader.download.DownloaderV2
 import com.pvlm.av.downloader.download.TaskFactory
 import com.pvlm.av.downloader.ui.component.OneUIEasing
-import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
 import com.pvlm.av.downloader.ui.component.OneUIRow
+import com.pvlm.av.downloader.ui.component.oneUILazyItemShape
 import com.pvlm.av.downloader.ui.component.showDownloadPopupNotification
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
 import com.pvlm.av.downloader.util.CONVERT_MP3
@@ -75,16 +74,12 @@ fun PvlmPlaylistPage(
     val context = LocalContext.current
     val extras = LocalOneUIExtras.current
     val entries = result.entries.orEmpty()
-    val selectedIndices = remember(result) {
-        mutableStateListOf<Int>().apply { addAll(1..entries.size) }
-    }
+    var selectedSet by remember(result) { mutableStateOf((1..entries.size).toSet()) }
     var isAudio by rememberSaveable { mutableStateOf(defaultAudio) }
 
     fun formatDuration(seconds: Double?): String? {
         val s = seconds?.toInt()?.takeIf { it > 0 } ?: return null
-        val m = s / 60
-        val rem = s % 60
-        return "%d:%02d".format(m, rem)
+        return "%d:%02d".format(s / 60, s % 60)
     }
 
     Column(
@@ -93,7 +88,7 @@ fun PvlmPlaylistPage(
                 .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
     ) {
-        // One UI 9.5 Header
+        // Header
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -115,30 +110,26 @@ fun PvlmPlaylistPage(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "${selectedIndices.size} of ${entries.size} selected",
+                    text = "${selectedSet.size} of ${entries.size} selected",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        // Controls row: Select All / Clear + Video / Audio pills
+        // Controls row: Select All / Clear All + MP4 / MP3
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val allSelected = entries.isNotEmpty() && selectedIndices.size == entries.size
+            val allSelected = entries.isNotEmpty() && selectedSet.size == entries.size
             PlaylistPill(
                 label = if (allSelected) "Clear all" else "Select all",
                 selected = allSelected,
                 accentSoft = extras.accentSoft,
                 onClick = {
-                    if (allSelected) selectedIndices.clear()
-                    else {
-                        selectedIndices.clear()
-                        selectedIndices.addAll(1..entries.size)
-                    }
+                    selectedSet = if (allSelected) emptySet() else (1..entries.size).toSet()
                 },
             )
             Spacer(Modifier.weight(1f))
@@ -156,61 +147,66 @@ fun PvlmPlaylistPage(
             )
         }
 
-        // Scrollable One UI 9.5 Group Card list
+        // 100% Lazy One UI 9.5 List (smooth even for 500+ items)
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         ) {
-            item {
-                OneUIGroupTitle("Tracks (${entries.size})")
-                OneUIGroupCard {
-                    entries.forEachIndexed { idx, entry ->
-                        val oneBased = idx + 1
-                        val checked = oneBased in selectedIndices
-                        val meta =
-                            listOfNotNull(
-                                    entry.uploader?.takeIf { it.isNotBlank() },
-                                    formatDuration(entry.duration),
-                                )
-                                .joinToString(" · ")
-                                .ifBlank { "Item #$oneBased" }
-
-                        OneUIRow(
-                            title = entry.title?.ifBlank { "Track #$oneBased" } ?: "Track #$oneBased",
-                            subtitle = meta,
-                            icon = {
-                                Text(
-                                    text = "$oneBased",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color =
-                                        if (checked) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            trailing = {
-                                Checkbox(
-                                    checked = checked,
-                                    onCheckedChange = { isNowChecked ->
-                                        if (isNowChecked) {
-                                            if (oneBased !in selectedIndices) selectedIndices.add(oneBased)
-                                        } else {
-                                            selectedIndices.remove(oneBased)
-                                        }
-                                    },
-                                    colors =
-                                        CheckboxDefaults.colors(
-                                            checkedColor = MaterialTheme.colorScheme.primary
-                                        ),
-                                )
-                            },
-                            isLast = idx == entries.lastIndex,
-                            onClick = {
-                                if (checked) selectedIndices.remove(oneBased)
-                                else selectedIndices.add(oneBased)
-                            },
+            item(key = "pl_header") { OneUIGroupTitle("Tracks (${entries.size})") }
+            itemsIndexed(
+                items = entries,
+                key = { idx, e -> "${idx}_${e.id ?: e.url ?: idx}" },
+            ) { idx, entry ->
+                val oneBased = idx + 1
+                val checked = oneBased in selectedSet
+                val shape = oneUILazyItemShape(idx, entries.lastIndex)
+                val meta =
+                    listOfNotNull(
+                            entry.uploader?.takeIf { it.isNotBlank() },
+                            formatDuration(entry.duration),
                         )
-                    }
+                        .joinToString(" · ")
+                        .ifBlank { "Item #$oneBased" }
+
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clip(shape)
+                            .background(MaterialTheme.colorScheme.surface)
+                ) {
+                    OneUIRow(
+                        title = entry.title?.ifBlank { "Track #$oneBased" } ?: "Track #$oneBased",
+                        subtitle = meta,
+                        icon = {
+                            Text(
+                                text = "$oneBased",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color =
+                                    if (checked) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        trailing = {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = { isNowChecked ->
+                                    selectedSet =
+                                        if (isNowChecked) selectedSet + oneBased
+                                        else selectedSet - oneBased
+                                },
+                                colors =
+                                    CheckboxDefaults.colors(
+                                        checkedColor = MaterialTheme.colorScheme.primary
+                                    ),
+                            )
+                        },
+                        isLast = idx == entries.lastIndex,
+                        onClick = {
+                            selectedSet =
+                                if (checked) selectedSet - oneBased else selectedSet + oneBased
+                        },
+                    )
                 }
             }
         }
@@ -226,7 +222,7 @@ fun PvlmPlaylistPage(
             ) {
                 Button(
                     onClick = {
-                        if (selectedIndices.isEmpty()) {
+                        if (selectedSet.isEmpty()) {
                             context.makeToast("Select at least one item")
                             return@Button
                         }
@@ -242,7 +238,7 @@ fun PvlmPlaylistPage(
                         val tasks =
                             TaskFactory.createWithPlaylistResult(
                                 playlistUrl = playlistUrl,
-                                indexList = selectedIndices.sorted(),
+                                indexList = selectedSet.sorted(),
                                 playlistResult = result,
                                 preferences = prefs,
                             )
@@ -250,7 +246,7 @@ fun PvlmPlaylistPage(
                         tasks.forEach { downloader.enqueue(it) }
                         onDismiss()
                     },
-                    enabled = selectedIndices.isNotEmpty(),
+                    enabled = selectedSet.isNotEmpty(),
                     shape = CircleShape,
                     colors =
                         ButtonDefaults.buttonColors(
@@ -267,7 +263,7 @@ fun PvlmPlaylistPage(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Download (${selectedIndices.size})",
+                        text = "Download (${selectedSet.size})",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                     )

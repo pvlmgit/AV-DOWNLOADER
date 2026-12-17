@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -43,6 +45,7 @@ import com.pvlm.av.downloader.download.TaskFactory
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
 import com.pvlm.av.downloader.ui.component.OneUIRow
+import com.pvlm.av.downloader.ui.component.oneUILazyItemShape
 import com.pvlm.av.downloader.ui.component.showDownloadPopupNotification
 import com.pvlm.av.downloader.util.DownloadUtil
 import com.pvlm.av.downloader.util.Format
@@ -166,81 +169,103 @@ fun PvlmFormatPage(
         }
 
         if (!audioOnly && videoFormats.isNotEmpty()) {
-            item {
+            item(key = "vid_header") {
                 Spacer(Modifier.height(10.dp))
                 OneUIGroupTitle("Video")
-                OneUIGroupCard {
-                    videoFormats.forEachIndexed { idx, fmt ->
-                        val res = fmt.height?.toInt()?.let { "${it}p" } ?: fmt.resolution ?: "Video"
-                        val ext = (fmt.ext ?: "mp4").uppercase()
-                        val sizeBytes = fmt.fileSize ?: fmt.fileSizeApprox
-                        val sizeStr =
-                            sizeBytes?.toLong()?.takeIf { it > 0 }?.let {
-                                Formatter.formatShortFileSize(context, it)
-                            }
-                        val sub = listOfNotNull(ext, sizeStr, fmt.fps?.toInt()?.let { "${it}fps" }).joinToString(" · ")
-                        OneUIRow(
-                            title = res,
-                            subtitle = sub,
-                            icon = {
-                                Icon(
-                                    Icons.Outlined.VideoFile,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                            trailing = {
-                                Icon(
-                                    Icons.Outlined.Download,
-                                    contentDescription = "Download",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            },
-                            isLast = idx == videoFormats.lastIndex,
-                            onClick = { startFormatDownload(fmt, isAudio = false) },
-                        )
+            }
+            itemsIndexed(
+                items = videoFormats,
+                key = { idx, fmt -> "v_${idx}_${fmt.formatId}" },
+            ) { idx, fmt ->
+                val res = fmt.height?.toInt()?.let { "${it}p" } ?: fmt.resolution ?: "Video"
+                val ext = (fmt.ext ?: "mp4").uppercase()
+                val sizeBytes = fmt.fileSize ?: fmt.fileSizeApprox
+                val sizeStr =
+                    sizeBytes?.toLong()?.takeIf { it > 0 }?.let {
+                        Formatter.formatShortFileSize(context, it)
                     }
+                val sub =
+                    listOfNotNull(ext, sizeStr, fmt.fps?.toInt()?.let { "${it}fps" })
+                        .joinToString(" · ")
+                val shape = oneUILazyItemShape(idx, videoFormats.lastIndex)
+
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clip(shape)
+                            .background(MaterialTheme.colorScheme.surface)
+                ) {
+                    OneUIRow(
+                        title = res,
+                        subtitle = sub,
+                        icon = {
+                            Icon(
+                                Icons.Outlined.VideoFile,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        trailing = {
+                            Icon(
+                                Icons.Outlined.Download,
+                                contentDescription = "Download",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        isLast = idx == videoFormats.lastIndex,
+                        onClick = { startFormatDownload(fmt, isAudio = false) },
+                    )
                 }
             }
         }
 
         if (audioFormats.isNotEmpty()) {
-            item {
+            item(key = "aud_header") {
                 Spacer(Modifier.height(22.dp))
                 OneUIGroupTitle("Audio")
-                OneUIGroupCard {
-                    audioFormats.forEachIndexed { idx, fmt ->
-                        val kbps = (fmt.abr ?: fmt.tbr)?.toInt()?.let { "${it} kbps" } ?: "Audio"
-                        val ext = (fmt.ext ?: "m4a").uppercase()
-                        val sizeBytes = fmt.fileSize ?: fmt.fileSizeApprox
-                        val sizeStr =
-                            sizeBytes?.toLong()?.takeIf { it > 0 }?.let {
-                                Formatter.formatShortFileSize(context, it)
-                            }
-                        val sub = listOfNotNull(ext, sizeStr).joinToString(" · ")
-                        OneUIRow(
-                            title = kbps,
-                            subtitle = sub,
-                            icon = {
-                                Icon(
-                                    Icons.Outlined.AudioFile,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                            trailing = {
-                                Icon(
-                                    Icons.Outlined.Download,
-                                    contentDescription = "Download",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            },
-                            isLast = idx == audioFormats.lastIndex,
-                            onClick = { startFormatDownload(fmt, isAudio = true) },
-                        )
+            }
+            itemsIndexed(
+                items = audioFormats,
+                key = { idx, fmt -> "a_${idx}_${fmt.formatId}" },
+            ) { idx, fmt ->
+                val kbps = (fmt.abr ?: fmt.tbr)?.toInt()?.let { "${it} kbps" } ?: "Audio"
+                val ext = (fmt.ext ?: "m4a").uppercase()
+                val sizeBytes = fmt.fileSize ?: fmt.fileSizeApprox
+                val sizeStr =
+                    sizeBytes?.toLong()?.takeIf { it > 0 }?.let {
+                        Formatter.formatShortFileSize(context, it)
                     }
+                val sub = listOfNotNull(ext, sizeStr).joinToString(" · ")
+                val shape = oneUILazyItemShape(idx, audioFormats.lastIndex)
+
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clip(shape)
+                            .background(MaterialTheme.colorScheme.surface)
+                ) {
+                    OneUIRow(
+                        title = kbps,
+                        subtitle = sub,
+                        icon = {
+                            Icon(
+                                Icons.Outlined.AudioFile,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        trailing = {
+                            Icon(
+                                Icons.Outlined.Download,
+                                contentDescription = "Download",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        isLast = idx == audioFormats.lastIndex,
+                        onClick = { startFormatDownload(fmt, isAudio = true) },
+                    )
                 }
             }
         }

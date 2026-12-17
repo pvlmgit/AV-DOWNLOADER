@@ -66,6 +66,12 @@ fun OneUIGroupCard(modifier: Modifier = Modifier, content: @Composable () -> Uni
     )
 }
 
+fun oneUILazyItemShape(index: Int, lastIndex: Int): RoundedCornerShape {
+    val top = if (index == 0) 18.dp else 0.dp
+    val bottom = if (index == lastIndex) 18.dp else 0.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
 @Composable
 fun OneUIRow(
     title: String,
