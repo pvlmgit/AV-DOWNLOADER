@@ -1,17 +1,9 @@
 package com.pvlm.av.downloader.ui.page
 
 import android.content.Intent
-import android.media.MediaPlayer
+import android.provider.MediaStore
 import android.text.format.Formatter
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -43,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,31 +75,92 @@ import kotlinx.coroutines.launch
 
 private val AUDIO_EXTS = setOf("MP3", "M4A", "OPUS", "WAV", "FLAC", "OGG", "AAC")
 
+private suspend fun scanDeviceMusic(context: android.content.Context): List<DownloadedVideoInfo> =
+    withContext(Dispatchers.IO) {
+        val list = mutableListOf<DownloadedVideoInfo>()
+        runCatching {
+            val projection =
+                arrayOf(
+                    MediaStore.Audio.Media._ID,
+                    MediaStore.Audio.Media.TITLE,
+                    MediaStore.Audio.Media.ARTIST,
+                    MediaStore.Audio.Media.DATA,
+                )
+            val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+            val sort = "${MediaStore.Audio.Media.DATE_ADDED} DESC"
+            context.contentResolver
+                .query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, selection, null, sort)
+                ?.use { c ->
+                    val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                    val titleCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+                    val artistCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+                    val dataCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+                    while (c.moveToNext()) {
+                        val path = c.getString(dataCol) ?: continue
+                        if (!File(path).exists()) continue
+                        val id = -(c.getLong(idCol).toInt().let { if (it == 0) 1 else kotlin.math.abs(it) })
+                        val title = c.getString(titleCol)?.takeIf { it.isNotBlank() } ?: File(path).nameWithoutExtension
+                        val artist = c.getString(artistCol)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Local Music"
+                        list.add(
+                            DownloadedVideoInfo(
+                                id = id,
+                                videoTitle = title,
+                                videoAuthor = artist,
+                                videoUrl = "",
+                                thumbnailUrl = "",
+                                videoPath = path,
+                                extractor = "Local",
+                            )
+                        )
+                    }
+                }
+        }
+        list
+    }
+
 @Composable
 fun PvlmFilesPage() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val extras = LocalOneUIExtras.current
     val history by DatabaseUtil.getDownloadHistoryFlow().collectAsStateWithLifecycle(emptyList())
-    var filterTab by rememberSaveable { mutableIntStateOf(0) }
+    var deviceMusic by remember { mutableStateOf<List<DownloadedVideoInfo>>(emptyList()) }
+    LaunchedEffect(Unit) { deviceMusic = scanDeviceMusic(context) }
+
+    var filterTab by rememberSaveable { mutableIntStateOf(0) } // 0=All, 1=Video, 2=Music (All Device + Downloaded)
     var page by rememberSaveable { mutableIntStateOf(0) }
     var confirmDeleteInfo by remember { mutableStateOf<DownloadedVideoInfo?>(null) }
 
     val audioLibrary =
-        remember(history) {
-            history.reversed().filter { PvlmAudioController.isAudioPath(it.videoPath) }
+        remember(history, deviceMusic) {
+            val seen = HashSet<String>()
+            val merged = mutableListOf<DownloadedVideoInfo>()
+            history.reversed().forEach { info ->
+                if (PvlmAudioController.isAudioPath(info.videoPath) && seen.add(info.videoPath)) {
+                    merged.add(info)
+                }
+            }
+            deviceMusic.forEach { info ->
+                if (seen.add(info.videoPath)) merged.add(info)
+            }
+            merged
         }
     val hPad = LocalPvlmLayoutPadding.current
 
     val filtered =
-        remember(history, filterTab) {
-            history.reversed().filter { info ->
-                val ext = File(info.videoPath).extension.uppercase()
-                val isAudio = ext in AUDIO_EXTS
-                when (filterTab) {
-                    1 -> !isAudio
-                    2 -> isAudio
-                    else -> true
+        remember(history, deviceMusic, filterTab) {
+            when (filterTab) {
+                2 -> audioLibrary
+                1 ->
+                    history.reversed().filter { info ->
+                        File(info.videoPath).extension.uppercase() !in AUDIO_EXTS
+                    }
+                else -> {
+                    val seen = HashSet<String>()
+                    val merged = mutableListOf<DownloadedVideoInfo>()
+                    history.reversed().forEach { if (seen.add(it.videoPath)) merged.add(it) }
+                    deviceMusic.forEach { if (seen.add(it.videoPath)) merged.add(it) }
+                    merged
                 }
             }
         }
@@ -148,7 +202,7 @@ fun PvlmFilesPage() {
                 modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                listOf("All", "Video", "Audio").forEachIndexed { idx, label ->
+                listOf("All", "Video", "Music").forEachIndexed { idx, label ->
                     val selected = filterTab == idx
                     val bg by
                         animateColorAsState(
@@ -327,7 +381,12 @@ fun PvlmFilesPage() {
             confirmLabel = "Delete",
             onConfirm = {
                 scope.launch(Dispatchers.IO) {
-                    DatabaseUtil.deleteInfoList(listOf(info), deleteFile = true)
+                    if (info.id > 0) {
+                        DatabaseUtil.deleteInfoList(listOf(info), deleteFile = true)
+                    } else {
+                        runCatching { File(info.videoPath).delete() }
+                        deviceMusic = deviceMusic.filterNot { it.videoPath == info.videoPath }
+                    }
                 }
                 context.makeToast("Deleted")
             },

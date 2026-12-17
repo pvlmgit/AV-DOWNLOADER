@@ -71,16 +71,8 @@ import com.pvlm.av.downloader.ui.page.PvlmFormatPage
 import com.pvlm.av.downloader.ui.page.PvlmLoadingDialog
 import com.pvlm.av.downloader.ui.page.PvlmPlaylistPage
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel
-import com.pvlm.av.downloader.ui.page.PvlmFormatPage
-import com.pvlm.av.downloader.ui.page.PvlmLoadingDialog
-import com.pvlm.av.downloader.ui.page.PvlmPlaylistPage
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
-import com.pvlm.av.downloader.ui.page.PvlmFormatPage
-import com.pvlm.av.downloader.ui.page.PvlmLoadingDialog
-import com.pvlm.av.downloader.ui.page.PvlmPlaylistPage
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
-import com.pvlm.av.downloader.ui.page.downloadv2.configure.FormatPage
-import com.pvlm.av.downloader.ui.page.downloadv2.configure.PlaylistSelectionPage
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
 import com.pvlm.av.downloader.ui.theme.PvlmUiPrefs
 import com.pvlm.av.downloader.ui.theme.SealTheme
@@ -157,19 +149,39 @@ class QuickDownloadActivity : ComponentActivity() {
                     val sheetStateFlowVal by viewModel.sheetStateFlow.collectAsStateWithLifecycle()
                     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
+                    val looksLikePlaylist =
+                        sharedUrlCached.contains("/playlist", ignoreCase = true) ||
+                            (sharedUrlCached.contains("list=", ignoreCase = true) &&
+                                !sharedUrlCached.contains("list=RD", ignoreCase = true))
+                    var isPlaylist by rememberSaveable { mutableStateOf(looksLikePlaylist) }
                     var isAudio by rememberSaveable { mutableStateOf(PvlmUiPrefs.defaultAudioOnly) }
                     var videoRes by rememberSaveable { mutableIntStateOf(RES_HIGHEST) }
                     var audioQual by rememberSaveable { mutableIntStateOf(HIGH) }
 
-                    fun buildPrefs() =
+                    fun buildPrefs(audioOverride: Boolean = isAudio, resOverride: Int = videoRes) =
                         DownloadUtil.DownloadPreferences.createFromPreferences().copy(
-                            extractAudio = isAudio,
+                            extractAudio = audioOverride,
                             videoFormat = FORMAT_COMPATIBILITY,
-                            videoResolution = videoRes,
-                            convertAudio = isAudio,
+                            videoResolution = resOverride,
+                            convertAudio = audioOverride,
                             audioConvertFormat = CONVERT_MP3,
                             audioQuality = audioQual,
+                            downloadPlaylist = isPlaylist,
                         )
+
+                    fun triggerQuickPreset(audio: Boolean, res: Int = RES_HIGHEST) {
+                        showDownloadPopupNotification(this@QuickDownloadActivity, audio)
+                        this@QuickDownloadActivity.makeToast(
+                            if (audio) "Downloading MP3…" else "Downloading MP4…"
+                        )
+                        viewModel.postAction(
+                            Action.DownloadWithPreset(
+                                urlList = listOf(sharedUrlCached),
+                                preferences = buildPrefs(audioOverride = audio, resOverride = res).copy(downloadPlaylist = false),
+                            )
+                        )
+                        finish()
+                    }
 
                     when (val sel = selectionState) {
                         is SelectionState.FormatSelection -> {
@@ -222,11 +234,17 @@ class QuickDownloadActivity : ComponentActivity() {
                                         QuickDownloadOneUiSheet(
                                             url = sharedUrlCached,
                                             isAudio = isAudio,
+                                            isPlaylist = isPlaylist,
+                                            looksLikePlaylist = looksLikePlaylist,
                                             videoRes = videoRes,
                                             audioQual = audioQual,
                                             onModeChange = { isAudio = it },
+                                            onPlaylistChange = { isPlaylist = it },
                                             onVideoResChange = { videoRes = it },
                                             onAudioQualChange = { audioQual = it },
+                                            onQuickMp4Best = { triggerQuickPreset(audio = false, res = RES_HIGHEST) },
+                                            onQuickMp4720 = { triggerQuickPreset(audio = false, res = RES_720P) },
+                                            onQuickMp3 = { triggerQuickPreset(audio = true) },
                                             onFormats = {
                                                 viewModel.postAction(
                                                     Action.FetchFormats(
@@ -237,17 +255,26 @@ class QuickDownloadActivity : ComponentActivity() {
                                                 )
                                             },
                                             onDownload = {
-                                                showDownloadPopupNotification(
-                                                    this@QuickDownloadActivity,
-                                                    isAudio,
-                                                )
-                                                viewModel.postAction(
-                                                    Action.DownloadWithPreset(
-                                                        urlList = listOf(sharedUrlCached),
-                                                        preferences = buildPrefs(),
+                                                if (isPlaylist) {
+                                                    viewModel.postAction(
+                                                        Action.FetchPlaylist(
+                                                            url = sharedUrlCached,
+                                                            preferences = buildPrefs().copy(downloadPlaylist = true),
+                                                        )
                                                     )
-                                                )
-                                                finish()
+                                                } else {
+                                                    showDownloadPopupNotification(
+                                                        this@QuickDownloadActivity,
+                                                        isAudio,
+                                                    )
+                                                    viewModel.postAction(
+                                                        Action.DownloadWithPreset(
+                                                            urlList = listOf(sharedUrlCached),
+                                                            preferences = buildPrefs(),
+                                                        )
+                                                    )
+                                                    finish()
+                                                }
                                             },
                                             onClose = { finish() },
                                         )
@@ -266,11 +293,17 @@ class QuickDownloadActivity : ComponentActivity() {
 private fun QuickDownloadOneUiSheet(
     url: String,
     isAudio: Boolean,
+    isPlaylist: Boolean,
+    looksLikePlaylist: Boolean,
     videoRes: Int,
     audioQual: Int,
     onModeChange: (Boolean) -> Unit,
+    onPlaylistChange: (Boolean) -> Unit,
     onVideoResChange: (Int) -> Unit,
     onAudioQualChange: (Int) -> Unit,
+    onQuickMp4Best: () -> Unit,
+    onQuickMp4720: () -> Unit,
+    onQuickMp3: () -> Unit,
     onFormats: () -> Unit,
     onDownload: () -> Unit,
     onClose: () -> Unit,
@@ -329,6 +362,85 @@ private fun QuickDownloadOneUiSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
             )
+        }
+
+        // Recommended 1-Tap Formats (MP4 / MP3)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = "RECOMMENDED · 1-TAP",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    "MP4 · Best" to onQuickMp4Best,
+                    "MP4 · 720p" to onQuickMp4720,
+                    "MP3 · High" to onQuickMp3,
+                ).forEach { (label, action) ->
+                    Surface(
+                        shape = CircleShape,
+                        color = extras.accentSoft,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        modifier = Modifier.weight(1f).clip(CircleShape).clickable { action() },
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 9.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Playlist Mode Toggle (auto-checked if playlist URL detected)
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = if (isPlaylist) extras.accentSoft else MaterialTheme.colorScheme.background,
+            border =
+                BorderStroke(
+                    1.dp,
+                    if (isPlaylist) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                ),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { onPlaylistChange(!isPlaylist) },
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (looksLikePlaylist) "Playlist detected · Scan all items" else "Download as Playlist",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isPlaylist) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "Pick songs/videos with checkboxes",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Checkbox(
+                    checked = isPlaylist,
+                    onCheckedChange = onPlaylistChange,
+                )
+            }
         }
 
         // Video / Audio Cards
@@ -416,7 +528,7 @@ private fun QuickDownloadOneUiSheet(
                 Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "QUICK DOWNLOAD",
+                    text = if (isPlaylist) "SCAN PLAYLIST" else "QUICK DOWNLOAD",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,

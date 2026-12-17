@@ -37,6 +37,7 @@ object NotificationUtil {
     private const val PROGRESS_MAX = 100
     private const val PROGRESS_INITIAL = 0
     private const val CHANNEL_ID = "download_notification"
+    private const val LIVE_DOWNLOAD_CHANNEL_ID = "pvlm_live_download_channel"
     private const val SERVICE_CHANNEL_ID = "download_service"
     private const val NOTIFICATION_GROUP_ID = "seal.download.notification"
     private const val DEFAULT_NOTIFICATION_ID = 100
@@ -60,6 +61,20 @@ object NotificationUtil {
                 description = descriptionText
                 group = NOTIFICATION_GROUP_ID
             }
+        val liveDownloadChannel =
+            NotificationChannel(
+                    LIVE_DOWNLOAD_CHANNEL_ID,
+                    "Live Download Progress",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                )
+                .apply {
+                    description = "Real-time download progress in status bar and Now Bar"
+                    group = NOTIFICATION_GROUP_ID
+                    setSound(null, null)
+                    enableVibration(false)
+                    enableLights(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                }
         val serviceChannel =
             NotificationChannel(SERVICE_CHANNEL_ID, name, importance).apply {
                 description = context.getString(R.string.service_title)
@@ -67,6 +82,7 @@ object NotificationUtil {
             }
         notificationManager.createNotificationChannelGroup(channelGroup)
         notificationManager.createNotificationChannel(channel)
+        notificationManager.createNotificationChannel(liveDownloadChannel)
         notificationManager.createNotificationChannel(serviceChannel)
     }
 
@@ -101,19 +117,31 @@ object NotificationUtil {
                 putBoolean("android.requestPromotedOngoing", true)
                 putString("android.shortCriticalText", pctLabel)
             }
+        val openAppIntent =
+            context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+                PendingIntent.getActivity(
+                    context,
+                    notificationId + 1,
+                    it,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+            }
 
-        NotificationCompat.Builder(context, CHANNEL_ID)
+        NotificationCompat.Builder(context, LIVE_DOWNLOAD_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_pvlm)
             .setContentTitle(title)
             .setContentText(text?.ifBlank { "Downloading · $pctLabel" } ?: "Downloading · $pctLabel")
-            .setSubText(if (progress > 0) "Live · $progress%" else "Live Download")
+            .setSubText(if (progress > 0) "Downloading · $progress%" else "Downloading…")
             .setColor(accentArgb)
             .setColorized(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setSilent(true)
             .setProgress(PROGRESS_MAX, progress, progress <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setContentIntent(openAppIntent)
             .addExtras(liveExtras)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .run {

@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -299,12 +300,21 @@ fun FullScreenMusicPlayerDialog(
         onDismissRequest = onMinimize,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        // Fully opaque solid background + swipe-down to follow finger & minimize
+        // Spotify-inspired deep accent gradient backdrop + swipe-down to follow finger & minimize
+        val spotifyBackdrop =
+            Brush.verticalGradient(
+                colors =
+                    listOf(
+                        accent.copy(alpha = 0.55f),
+                        Color(0xFF141418),
+                        Color(0xFF09090B),
+                    )
+            )
         Box(
             modifier =
                 Modifier.fillMaxSize()
                     .graphicsLayer { translationY = animDragY }
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(spotifyBackdrop)
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
                             onDragEnd = {
@@ -338,22 +348,30 @@ fun FullScreenMusicPlayerDialog(
                         Icon(
                             Icons.Outlined.KeyboardArrowDown,
                             contentDescription = "Minimize",
-                            tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(28.dp),
+                            tint = Color.White,
+                            modifier = Modifier.size(30.dp),
                         )
                     }
-                    Text(
-                        text = if (showLyrics) "LIVE LYRICS" else "NOW PLAYING",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = if (showLyrics) "LIVE LYRICS" else "PLAYING FROM LIBRARY",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.4.sp,
+                            color = Color.White.copy(alpha = 0.72f),
+                        )
+                        Text(
+                            text = "PVLM Music",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                        )
+                    }
                     IconButton(onClick = { showLyrics = !showLyrics }) {
                         Icon(
                             Icons.Outlined.Lyrics,
                             contentDescription = "Lyrics",
-                            tint = if (showLyrics) accent else MaterialTheme.colorScheme.onBackground,
+                            tint = if (showLyrics) accent else Color.White,
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -451,69 +469,85 @@ fun FullScreenMusicPlayerDialog(
                     ) {
                         Box(
                             modifier =
-                                Modifier.size(224.dp)
-                                    .clip(RoundedCornerShape(32.dp))
-                                    .background(accent),
+                                Modifier.size(260.dp)
+                                    .shadow(
+                                        elevation = 28.dp,
+                                        shape = RoundedCornerShape(24.dp),
+                                        ambientColor = Color.Black,
+                                        spotColor = Color.Black,
+                                    )
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(accent, Color(0xFF1A1A22))
+                                        )
+                                    ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Outlined.MusicNote,
                                 contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(84.dp),
+                                tint = Color.White.copy(alpha = 0.92f),
+                                modifier = Modifier.size(96.dp),
                             )
                         }
                         Spacer(Modifier.height(22.dp))
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            color = Color.White.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
                             modifier = Modifier.clip(CircleShape).clickable { showLyrics = true },
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Icon(
                                     Icons.Outlined.Lyrics,
                                     contentDescription = null,
-                                    tint = accent,
+                                    tint = Color.White,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
                                     text = "Live Lyrics",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = Color.White,
                                 )
                             }
                         }
                     }
                 }
 
-                // Track Info + Seekbar + Controls
+                // Track Info + Spotify-style White Scrubber & Controls
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = title,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = Color.White,
                     )
                     Text(
                         text = artist,
                         fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color.White.copy(alpha = 0.7f),
                     )
                     Slider(
                         value = currentPosMs.toFloat().coerceIn(0f, durationMs.toFloat()),
                         onValueChange = { onSeek(it.toInt()) },
                         valueRange = 0f..durationMs.toFloat(),
-                        colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
+                        colors =
+                            SliderDefaults.colors(
+                                thumbColor = Color.White,
+                                activeTrackColor = Color.White,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.25f),
+                            ),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(
@@ -525,12 +559,12 @@ fun FullScreenMusicPlayerDialog(
                         Text(
                             "%d:%02d".format(cur / 60, cur % 60),
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color.White.copy(alpha = 0.7f),
                         )
                         Text(
                             "%d:%02d".format(tot / 60, tot % 60),
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color.White.copy(alpha = 0.7f),
                         )
                     }
                     Row(
@@ -542,7 +576,7 @@ fun FullScreenMusicPlayerDialog(
                             Icon(
                                 Icons.Outlined.Repeat,
                                 contentDescription = "Repeat",
-                                tint = if (repeatOne) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (repeatOne) accent else Color.White.copy(alpha = 0.65f),
                             )
                         }
                         IconButton(onClick = onPrev, enabled = hasPrev) {
@@ -550,24 +584,24 @@ fun FullScreenMusicPlayerDialog(
                                 Icons.Outlined.SkipPrevious,
                                 contentDescription = "Previous",
                                 tint =
-                                    if (hasPrev) MaterialTheme.colorScheme.onBackground
-                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                                modifier = Modifier.size(34.dp),
+                                    if (hasPrev) Color.White
+                                    else Color.White.copy(alpha = 0.3f),
+                                modifier = Modifier.size(36.dp),
                             )
                         }
                         Box(
                             modifier =
-                                Modifier.size(64.dp)
+                                Modifier.size(68.dp)
                                     .clip(CircleShape)
-                                    .background(accent)
+                                    .background(Color.White)
                                     .clickable(onClick = onTogglePlay),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                                 contentDescription = if (isPlaying) "Pause" else "Play",
-                                tint = Color.White,
-                                modifier = Modifier.size(34.dp),
+                                tint = Color.Black,
+                                modifier = Modifier.size(36.dp),
                             )
                         }
                         IconButton(onClick = onNext, enabled = hasNext) {
@@ -575,12 +609,18 @@ fun FullScreenMusicPlayerDialog(
                                 Icons.Outlined.SkipNext,
                                 contentDescription = "Next",
                                 tint =
-                                    if (hasNext) MaterialTheme.colorScheme.onBackground
-                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                                modifier = Modifier.size(34.dp),
+                                    if (hasNext) Color.White
+                                    else Color.White.copy(alpha = 0.3f),
+                                modifier = Modifier.size(36.dp),
                             )
                         }
-                        Spacer(Modifier.size(48.dp))
+                        IconButton(onClick = { showLyrics = !showLyrics }) {
+                            Icon(
+                                Icons.Outlined.Lyrics,
+                                contentDescription = "Lyrics",
+                                tint = if (showLyrics) accent else Color.White.copy(alpha = 0.65f),
+                            )
+                        }
                     }
                 }
             }

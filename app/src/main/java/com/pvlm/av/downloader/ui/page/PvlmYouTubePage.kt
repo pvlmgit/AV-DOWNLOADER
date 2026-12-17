@@ -653,6 +653,37 @@ fun PvlmYouTubePage(
                         }
                     }
 
+                    val isPlaylistUrl =
+                        currentUrl.contains("/playlist", ignoreCase = true) ||
+                            (currentUrl.contains("list=", ignoreCase = true) &&
+                                !currentUrl.contains("list=RD", ignoreCase = true))
+                    if (isPlaylistUrl) {
+                        Button(
+                            onClick = {
+                                showSaveSheet = false
+                                dialogViewModel.postAction(
+                                    Action.FetchPlaylist(
+                                        url = currentUrl,
+                                        preferences = buildPrefs().copy(downloadPlaylist = true),
+                                    )
+                                )
+                            },
+                            shape = CircleShape,
+                            colors =
+                                ButtonDefaults.buttonColors(
+                                    containerColor = extras.accentSoft,
+                                    contentColor = MaterialTheme.colorScheme.primary,
+                                ),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = "Playlist Detected · Scan & Select Items",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -660,24 +691,13 @@ fun PvlmYouTubePage(
                         OutlinedButton(
                             onClick = {
                                 showSaveSheet = false
-                                val isPlaylist =
-                                    currentUrl.contains("/playlist?list=", ignoreCase = true)
-                                if (isPlaylist) {
-                                    dialogViewModel.postAction(
-                                        Action.FetchPlaylist(
-                                            url = currentUrl,
-                                            preferences = buildPrefs().copy(downloadPlaylist = true),
-                                        )
+                                dialogViewModel.postAction(
+                                    Action.FetchFormats(
+                                        url = currentUrl,
+                                        audioOnly = isAudio,
+                                        preferences = buildPrefs(),
                                     )
-                                } else {
-                                    dialogViewModel.postAction(
-                                        Action.FetchFormats(
-                                            url = currentUrl,
-                                            audioOnly = isAudio,
-                                            preferences = buildPrefs(),
-                                        )
-                                    )
-                                }
+                                )
                             },
                             shape = CircleShape,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),

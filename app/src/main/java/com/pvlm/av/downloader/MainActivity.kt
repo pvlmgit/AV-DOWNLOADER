@@ -74,12 +74,12 @@ class MainActivity : AppCompatActivity() {
         }
         val url = intent.getSharedURL()
         if (url != null) {
-            dialogViewModel.postAction(
-                DownloadDialogViewModel.Action.FetchFormats(
-                    url = url,
-                    audioOnly = false,
-                    preferences = DownloadUtil.DownloadPreferences.createFromPreferences(),
-                )
+            startActivity(
+                Intent(this, QuickDownloadActivity::class.java).apply {
+                    action = Intent.ACTION_SEND
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, url)
+                }
             )
         }
     }
