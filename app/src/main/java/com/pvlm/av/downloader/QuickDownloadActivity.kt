@@ -158,30 +158,16 @@ class QuickDownloadActivity : ComponentActivity() {
                     var videoRes by rememberSaveable { mutableIntStateOf(RES_HIGHEST) }
                     var audioQual by rememberSaveable { mutableIntStateOf(HIGH) }
 
-                    fun buildPrefs(audioOverride: Boolean = isAudio, resOverride: Int = videoRes) =
+                    fun buildPrefs() =
                         DownloadUtil.DownloadPreferences.createFromPreferences().copy(
-                            extractAudio = audioOverride,
+                            extractAudio = isAudio,
                             videoFormat = FORMAT_COMPATIBILITY,
-                            videoResolution = resOverride,
-                            convertAudio = audioOverride,
+                            videoResolution = videoRes,
+                            convertAudio = isAudio,
                             audioConvertFormat = CONVERT_MP3,
                             audioQuality = audioQual,
                             downloadPlaylist = isPlaylist,
                         )
-
-                    fun triggerQuickPreset(audio: Boolean, res: Int = RES_HIGHEST) {
-                        showDownloadPopupNotification(this@QuickDownloadActivity, audio)
-                        this@QuickDownloadActivity.makeToast(
-                            if (audio) "Downloading MP3…" else "Downloading MP4…"
-                        )
-                        viewModel.postAction(
-                            Action.DownloadWithPreset(
-                                urlList = listOf(sharedUrlCached),
-                                preferences = buildPrefs(audioOverride = audio, resOverride = res).copy(downloadPlaylist = false),
-                            )
-                        )
-                        finish()
-                    }
 
                     when (val sel = selectionState) {
                         is SelectionState.FormatSelection -> {
@@ -242,9 +228,6 @@ class QuickDownloadActivity : ComponentActivity() {
                                             onPlaylistChange = { isPlaylist = it },
                                             onVideoResChange = { videoRes = it },
                                             onAudioQualChange = { audioQual = it },
-                                            onQuickMp4Best = { triggerQuickPreset(audio = false, res = RES_HIGHEST) },
-                                            onQuickMp4720 = { triggerQuickPreset(audio = false, res = RES_720P) },
-                                            onQuickMp3 = { triggerQuickPreset(audio = true) },
                                             onFormats = {
                                                 viewModel.postAction(
                                                     Action.FetchFormats(
@@ -301,9 +284,6 @@ private fun QuickDownloadOneUiSheet(
     onPlaylistChange: (Boolean) -> Unit,
     onVideoResChange: (Int) -> Unit,
     onAudioQualChange: (Int) -> Unit,
-    onQuickMp4Best: () -> Unit,
-    onQuickMp4720: () -> Unit,
-    onQuickMp3: () -> Unit,
     onFormats: () -> Unit,
     onDownload: () -> Unit,
     onClose: () -> Unit,
@@ -362,46 +342,6 @@ private fun QuickDownloadOneUiSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
             )
-        }
-
-        // Recommended 1-Tap Formats (MP4 / MP3)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = "RECOMMENDED · 1-TAP",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                listOf(
-                    "MP4 · Best" to onQuickMp4Best,
-                    "MP4 · 720p" to onQuickMp4720,
-                    "MP3 · High" to onQuickMp3,
-                ).forEach { (label, action) ->
-                    Surface(
-                        shape = CircleShape,
-                        color = extras.accentSoft,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                        modifier = Modifier.weight(1f).clip(CircleShape).clickable { action() },
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(vertical = 9.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = label,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                }
-            }
         }
 
         // Playlist Mode Toggle (auto-checked if playlist URL detected)

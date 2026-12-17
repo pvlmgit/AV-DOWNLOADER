@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>PVLM AV DOWNLOADER</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HOME VIEW -->
+    <main id="view-home" class="view active">
+      <header class="brand-header">
+        <div class="brand-left">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4v11m-5-4 5 5 5-5M5 20h14" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">PVLM AV DOWNLOADER</h1>
+            <p class="brand-sub">Prince Vic Lacson Mayordo</p>
+          </div>
+        </div>
+        <button id="btn-theme-toggle" class="icon-circle" title="Toggle theme" aria-label="Toggle theme">☀</button>
+      </header>
+
+      <section class="card url-card">
+        <div class="url-row">
+          <input id="url-input" type="url" placeholder="Paste video, audio, or playlist link…" autocomplete="off" />
+          <button id="btn-paste" class="pill-soft">Paste</button>
+        </div>
+        <label class="playlist-toggle" id="playlist-row">
+          <div>
+            <div class="row-title" id="playlist-label">Playlist mode</div>
+            <div class="row-sub">Detect playlists and pick tracks with checkboxes</div>
+          </div>
+          <input id="chk-playlist" type="checkbox" />
+        </label>
+      </section>
+
+      <section class="mode-grid">
+        <button class="mode-card selected" id="mode-video" data-mode="video">
+          <span class="mode-icon">🎬</span>
+          <span class="mode-name">Video</span>
+          <span class="mode-meta">MP4 · Quality</span>
+        </button>
+        <button class="mode-card" id="mode-audio" data-mode="audio">
+          <span class="mode-icon">🎵</span>
+          <span class="mode-name">Audio</span>
+          <span class="mode-meta">MP3 · Quality</span>
+        </button>
+      </section>
+
+      <section class="quality-row" id="quality-row"></section>
+
+      <section class="action-row">
+        <button id="btn-formats" class="btn-outline">Formats</button>
+        <button id="btn-download" class="btn-primary">Download</button>
+      </section>
+
+      <p id="status-line" class="status-line"></p>
+    </main>
+
+    <!-- QUEUE VIEW -->
+    <main id="view-queue" class="view">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">Queue</h2>
+          <p class="page-sub" id="queue-count">0 tasks</p>
+        </div>
+        <button id="btn-clear-queue" class="pill-soft">Clear done</button>
+      </div>
+      <div id="queue-list" class="group-card empty-state">Queue is empty</div>
+    </main>
+
+    <!-- MUSIC PLAYER VIEW -->
+    <main id="view-music" class="view">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">Music</h2>
+          <p class="page-sub">Local player + live lyrics</p>
+        </div>
+        <label class="pill-soft" style="cursor:pointer;">
+          Open Audio
+          <input id="local-audio-input" type="file" accept="audio/*" multiple hidden />
+        </label>
+      </div>
+
+      <section class="spotify-card" id="spotify-card">
+        <div class="album-art">♫</div>
+        <div class="track-title" id="player-title">No track selected</div>
+        <div class="track-artist" id="player-artist">Open local MP3 / audio files to play</div>
+        <audio id="audio-el" controls style="width:100%;margin-top:12px;"></audio>
+        <button id="btn-lyrics" class="pill-soft" style="margin-top:12px;">Live Lyrics</button>
+        <div id="lyrics-box" class="lyrics-box hidden"></div>
+      </section>
+
+      <div id="music-list" class="group-card" style="margin-top:14px;"></div>
+    </main>
+
+    <!-- SETTINGS VIEW -->
+    <main id="view-settings" class="view">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">Settings</h2>
+          <p class="page-sub">One UI 9.5 · Web App</p>
+        </div>
+      </div>
+
+      <div class="group-title">Backend Server (Render)</div>
+      <div class="group-card pad">
+        <label class="field-label" for="api-url-input">API Base URL</label>
+        <div class="url-row">
+          <input id="api-url-input" type="url" placeholder="https://pvlm-av-downloader-api.onrender.com" />
+          <button id="btn-save-api" class="pill-soft">Save</button>
+        </div>
+        <p class="hint">Deploy <code>server/</code> to Render.com (free) and paste the URL here.</p>
+      </div>
+
+      <div class="group-title">Theme & Accent</div>
+      <div class="group-card pad">
+        <div class="accent-dots" id="accent-dots"></div>
+      </div>
+
+      <div class="group-title">Support & Feedback</div>
+      <div class="group-card">
+        <button class="list-row" id="btn-open-donate">
+          <span>Buy Me a Coffee (GCash · PayPal · RCBC)</span>
+          <span class="chev">›</span>
+        </button>
+        <button class="list-row" id="btn-open-feedback">
+          <span>Rate & Send Feedback</span>
+          <span class="chev">›</span>
+        </button>
+        <a class="list-row" href="https://github.com/pvlmgit/AV-DOWNLOADER" target="_blank" rel="noopener">
+          <span>GitHub Repository · GPL-3.0</span>
+          <span class="chev">›</span>
+        </a>
+      </div>
+    </main>
+
+    <!-- FLOATING ONE UI BOTTOM NAV -->
+    <nav class="floating-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-tab="home"><span>⬇</span><small>Home</small></button>
+      <button class="nav-item" data-tab="queue"><span>☰</span><small>Queue</small><em id="nav-badge" class="badge hidden">0</em></button>
+      <button class="nav-item" data-tab="music"><span>♫</span><small>Music</small></button>
+      <button class="nav-item" data-tab="settings"><span>⚙</span><small>Settings</small></button>
+    </nav>
+  </div>
+
+  <!-- MODAL (Playlist / Formats / Donate / Feedback) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-sheet" id="modal-content"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

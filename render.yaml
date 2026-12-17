@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: pvlm-av-downloader-api
+    runtime: docker
+    rootDir: server
+    plan: free
+    healthCheckPath: /health

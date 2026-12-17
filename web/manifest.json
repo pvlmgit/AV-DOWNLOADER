@@ -1,0 +1,10 @@
+{
+  "name": "PVLM AV DOWNLOADER",
+  "short_name": "PVLM AV",
+  "description": "Clean, fast One UI 9.5 video and audio downloader",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait"
+}
