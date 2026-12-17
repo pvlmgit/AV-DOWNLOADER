@@ -83,7 +83,11 @@ def base_ytdlp_args(extra_client: Optional[str] = None) -> list[str]:
 @app.get("/")
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "PVLM AV DOWNLOADER API"}
+    return {
+        "ok": True,
+        "service": "PVLM AV DOWNLOADER API",
+        "cookies_loaded": Path(COOKIES_PATH).exists(),
+    }
 
 
 @app.post("/api/info")
@@ -96,8 +100,9 @@ def get_info(req: InfoRequest):
     target_url = url if want_playlist else normalize_single_url(url)
     extra_flags = ["--yes-playlist", "--flat-playlist"] if want_playlist else ["--no-playlist"]
 
+    clients = (None, "web,tv", "tv_embedded,web_creator") if Path(COOKIES_PATH).exists() else (None, "mweb,tv_embedded", "web_embedded,ios")
     proc = None
-    for client in (None, "mweb,tv_embedded", "web_embedded,ios"):
+    for client in clients:
         cmd = base_ytdlp_args(client) + ["--dump-single-json"] + extra_flags + [target_url]
         proc = subprocess.run(
             cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60
@@ -108,8 +113,6 @@ def get_info(req: InfoRequest):
     if not proc or proc.returncode != 0 or not proc.stdout.strip():
         lines = [l for l in ((proc.stderr if proc else "") or "").splitlines() if l.strip()]
         msg = lines[-1] if lines else "Failed to extract media info"
-        if "player response" in msg.lower() or "sign in" in msg.lower():
-            msg = "YouTube blocked the cloud server IP. Add YOUTUBE_COOKIES_B64 in Render Env Vars (or use the Android app)."
         raise HTTPException(status_code=400, detail=msg)
 
     data = json.loads(proc.stdout)
@@ -232,16 +235,27 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
         except Exception:
             pass
 
+    has_cookies = Path(COOKIES_PATH).exists()
     proc = subprocess.run(
         build_cmd(False, None), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
     )
     if proc.returncode != 0:
         proc = subprocess.run(
-            build_cmd(False, "mweb,tv_embedded"), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
+            build_cmd(False, "web,tv" if has_cookies else "mweb,tv_embedded"),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=240,
         )
     if proc.returncode != 0:
         proc = subprocess.run(
-            build_cmd(True, "web_embedded,ios"), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
+            build_cmd(True, "tv_embedded,web_creator" if has_cookies else "web_embedded,ios"),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=240,
         )
 
     files = [p for p in Path(tmp_dir).glob("*") if p.is_file() and not p.name.endswith(".part")]
@@ -249,8 +263,6 @@ def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[
         lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
         cleanup_dir(tmp_dir)
         msg = lines[-1] if lines else "Download failed"
-        if "player response" in msg.lower() or "sign in" in msg.lower():
-            msg = "YouTube blocked the cloud server IP. Add YOUTUBE_COOKIES_B64 in Render Env Vars (or use the Android app)."
         raise HTTPException(status_code=500, detail=msg)
 
     target = files[0]
