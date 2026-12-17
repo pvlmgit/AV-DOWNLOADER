@@ -298,6 +298,35 @@ fun PvlmSettingsPage() {
                             }
                         }
                     }
+
+                    // Default Download Format (MP4 / MP3)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Default download format",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SettingPill(
+                                label = "Video (MP4)",
+                                selected = !PvlmUiPrefs.defaultAudioOnly,
+                                accentSoft = extras.accentSoft,
+                                modifier = Modifier.weight(1f),
+                                onClick = { PvlmUiPrefs.updateDefaultAudioOnly(false) },
+                            )
+                            SettingPill(
+                                label = "Audio (MP3)",
+                                selected = PvlmUiPrefs.defaultAudioOnly,
+                                accentSoft = extras.accentSoft,
+                                modifier = Modifier.weight(1f),
+                                onClick = { PvlmUiPrefs.updateDefaultAudioOnly(true) },
+                            )
+                        }
+                    }
                 }
             }
         }

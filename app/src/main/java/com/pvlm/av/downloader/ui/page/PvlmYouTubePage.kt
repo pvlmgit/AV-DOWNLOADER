@@ -4,11 +4,15 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.os.Build
+import com.pvlm.av.downloader.ui.common.LocalDarkTheme
+import com.pvlm.av.downloader.ui.theme.PvlmUiPrefs
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -154,19 +158,57 @@ private fun isAdRequest(url: String): Boolean {
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
+fun PvlmYouTubePage(
+    dialogViewModel: DownloadDialogViewModel,
+    isActive: Boolean = true,
+) {
     val context = LocalContext.current
     val extras = LocalOneUIExtras.current
+    val isDark = LocalDarkTheme.current.isDarkTheme()
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    var currentUrl by remember { mutableStateOf("https://m.youtube.com") }
+    var currentUrl by remember { mutableStateOf(PvlmUiPrefs.lastYouTubeUrl) }
     var canGoBack by remember { mutableStateOf(false) }
     var canGoForward by remember { mutableStateOf(false) }
     var showSaveSheet by rememberSaveable { mutableStateOf(false) }
 
-    var isAudio by rememberSaveable { mutableStateOf(false) }
+    var isAudio by rememberSaveable { mutableStateOf(PvlmUiPrefs.defaultAudioOnly) }
     var videoRes by rememberSaveable { mutableIntStateOf(RES_HIGHEST) }
     var audioQual by rememberSaveable { mutableIntStateOf(HIGH) }
+
+    // Sync default format preference when changed in Settings
+    LaunchedEffect(PvlmUiPrefs.defaultAudioOnly) {
+        isAudio = PvlmUiPrefs.defaultAudioOnly
+    }
+
+    // Pause video/music when switching away from YouTube tab; resume when returning
+    LaunchedEffect(isActive, webViewRef) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        if (isActive) {
+            wv.onResume()
+        } else {
+            wv.evaluateJavascript(
+                "document.querySelectorAll('video,audio').forEach(function(e){try{e.pause();}catch(x){}});",
+                null,
+            )
+            wv.onPause()
+        }
+    }
+
+    // Sync YouTube theme with app dark/light theme
+    LaunchedEffect(isDark, webViewRef) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        val prefCookie = if (isDark) "PREF=f6=400; domain=.youtube.com; path=/" else "PREF=f6=0; domain=.youtube.com; path=/"
+        CookieManager.getInstance().setCookie("https://m.youtube.com", prefCookie)
+        CookieManager.getInstance().flush()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            wv.settings.isAlgorithmicDarkeningAllowed = isDark
+        }
+        val js =
+            if (isDark) "document.documentElement.setAttribute('dark','');document.documentElement.style.colorScheme='dark';"
+            else "document.documentElement.removeAttribute('dark');document.documentElement.style.colorScheme='light';"
+        wv.evaluateJavascript(js, null)
+    }
 
     val selectionState by dialogViewModel.selectionStateFlow.collectAsStateWithLifecycle()
     val sheetState by dialogViewModel.sheetStateFlow.collectAsStateWithLifecycle()
@@ -187,7 +229,7 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
             audioQuality = audioQual,
         )
 
-    BackHandler(enabled = canGoBack) { webViewRef?.goBack() }
+    BackHandler(enabled = isActive && canGoBack) { webViewRef?.goBack() }
 
     Box(
         modifier =
@@ -299,7 +341,10 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
                                     isReload: Boolean,
                                 ) {
                                     super.doUpdateVisitedHistory(view, url, isReload)
-                                    if (!url.isNullOrBlank()) currentUrl = url
+                                    if (!url.isNullOrBlank()) {
+                                        currentUrl = url
+                                        PvlmUiPrefs.updateLastYouTubeUrl(url)
+                                    }
                                     canGoBack = view?.canGoBack() == true
                                     canGoForward = view?.canGoForward() == true
                                     view?.evaluateJavascript(YT_ADBLOCK_JS, null)
@@ -307,13 +352,21 @@ fun PvlmYouTubePage(dialogViewModel: DownloadDialogViewModel) {
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
-                                    if (!url.isNullOrBlank()) currentUrl = url
+                                    if (!url.isNullOrBlank()) {
+                                        currentUrl = url
+                                        PvlmUiPrefs.updateLastYouTubeUrl(url)
+                                    }
                                     canGoBack = view?.canGoBack() == true
                                     canGoForward = view?.canGoForward() == true
                                     view?.evaluateJavascript(YT_ADBLOCK_JS, null)
                                 }
                             }
-                        loadUrl("https://m.youtube.com")
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            settings.isAlgorithmicDarkeningAllowed = isDark
+                        }
+                        val prefCookie = if (isDark) "PREF=f6=400; domain=.youtube.com; path=/" else "PREF=f6=0; domain=.youtube.com; path=/"
+                        CookieManager.getInstance().setCookie("https://m.youtube.com", prefCookie)
+                        loadUrl(PvlmUiPrefs.lastYouTubeUrl)
                         webViewRef = this
                     }
                 },

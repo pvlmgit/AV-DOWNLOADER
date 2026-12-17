@@ -5,6 +5,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -34,6 +35,8 @@ object PvlmUiPrefs {
     private const val KEY_ACCENT = "pvlm_accent_idx"
     private const val KEY_FONT_SCALE = "pvlm_font_scale"
     private const val KEY_LAYOUT_SIZE = "pvlm_layout_size" // 0 = Compact, 1 = Standard, 2 = Comfortable
+    private const val KEY_DEFAULT_AUDIO = "pvlm_default_audio"
+    private const val KEY_LAST_YT_URL = "pvlm_last_yt_url"
 
     var accentIndex by mutableIntStateOf(kv.decodeInt(KEY_ACCENT, 0).coerceIn(0, PvlmAccentPresets.lastIndex))
         private set
@@ -42,6 +45,12 @@ object PvlmUiPrefs {
         private set
 
     var layoutSize by mutableIntStateOf(kv.decodeInt(KEY_LAYOUT_SIZE, 1).coerceIn(0, 2))
+        private set
+
+    var defaultAudioOnly by mutableStateOf(kv.decodeBool(KEY_DEFAULT_AUDIO, false))
+        private set
+
+    var lastYouTubeUrl by mutableStateOf(kv.decodeString(KEY_LAST_YT_URL, "https://m.youtube.com") ?: "https://m.youtube.com")
         private set
 
     fun updateAccent(index: Int) {
@@ -60,6 +69,18 @@ object PvlmUiPrefs {
         val safe = size.coerceIn(0, 2)
         layoutSize = safe
         kv.encode(KEY_LAYOUT_SIZE, safe)
+    }
+
+    fun updateDefaultAudioOnly(audioOnly: Boolean) {
+        defaultAudioOnly = audioOnly
+        kv.encode(KEY_DEFAULT_AUDIO, audioOnly)
+    }
+
+    fun updateLastYouTubeUrl(url: String) {
+        if (url.startsWith("http")) {
+            lastYouTubeUrl = url
+            kv.encode(KEY_LAST_YT_URL, url)
+        }
     }
 
     val currentAccent: AccentPreset

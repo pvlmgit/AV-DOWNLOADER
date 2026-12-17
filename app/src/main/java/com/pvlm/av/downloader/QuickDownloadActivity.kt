@@ -82,6 +82,7 @@ import com.pvlm.av.downloader.ui.page.downloadv2.configure.DownloadDialogViewMod
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.FormatPage
 import com.pvlm.av.downloader.ui.page.downloadv2.configure.PlaylistSelectionPage
 import com.pvlm.av.downloader.ui.theme.LocalOneUIExtras
+import com.pvlm.av.downloader.ui.theme.PvlmUiPrefs
 import com.pvlm.av.downloader.ui.theme.SealTheme
 import com.pvlm.av.downloader.util.CONVERT_MP3
 import com.pvlm.av.downloader.util.DownloadUtil
@@ -156,7 +157,7 @@ class QuickDownloadActivity : ComponentActivity() {
                     val sheetStateFlowVal by viewModel.sheetStateFlow.collectAsStateWithLifecycle()
                     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-                    var isAudio by rememberSaveable { mutableStateOf(false) }
+                    var isAudio by rememberSaveable { mutableStateOf(PvlmUiPrefs.defaultAudioOnly) }
                     var videoRes by rememberSaveable { mutableIntStateOf(RES_HIGHEST) }
                     var audioQual by rememberSaveable { mutableIntStateOf(HIGH) }
 

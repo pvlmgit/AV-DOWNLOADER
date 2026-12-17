@@ -20,8 +20,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -96,6 +101,10 @@ fun AppEntry(
         }
 
     PermissionGate {
+        var hasOpenedYouTube by rememberSaveable { mutableStateOf(false) }
+        val isYouTubeActive = currentRoute == ROUTE_YOUTUBE
+        if (isYouTubeActive && !hasOpenedYouTube) hasOpenedYouTube = true
+
         Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             NavHost(
                 navController = navController,
@@ -110,11 +119,26 @@ fun AppEntry(
                     )
                 }
                 animatedComposable(ROUTE_YOUTUBE) {
-                    PvlmYouTubePage(dialogViewModel = dialogViewModel)
+                    Box(modifier = Modifier.fillMaxSize())
                 }
                 animatedComposable(Route.TASK_LIST) { PvlmQueuePage(downloader = downloader) }
                 animatedComposable(Route.DOWNLOADS) { PvlmFilesPage() }
                 animatedComposable(Route.SETTINGS_PAGE) { PvlmSettingsPage() }
+            }
+
+            // Keep YouTube WebView mounted once opened so state persists across tabs, auto-pausing audio/video when inactive
+            if (hasOpenedYouTube) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .zIndex(if (isYouTubeActive) 1f else -1f)
+                            .graphicsLayer { alpha = if (isYouTubeActive) 1f else 0f }
+                ) {
+                    PvlmYouTubePage(
+                        dialogViewModel = dialogViewModel,
+                        isActive = isYouTubeActive,
+                    )
+                }
             }
 
             // Hide floating bottom nav while Playlist / Format overlay is open; restore on back
@@ -127,7 +151,7 @@ fun AppEntry(
                     currentRoute = currentRoute,
                     onSelect = navigateToTab,
                     badgeCounts = mapOf(Route.TASK_LIST to activeQueueCount),
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                    modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f),
                 )
             }
 
