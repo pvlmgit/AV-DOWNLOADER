@@ -34,10 +34,6 @@
           <span>Queue</span>
           <span id="rail-badge" class="pill-count hidden">0</span>
         </button>
-        <button class="rail-btn" data-tab="music">
-          <svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          <span>Music</span>
-        </button>
         <button class="rail-btn" data-tab="settings">
           <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Settings</span>
@@ -139,7 +135,6 @@
                 <span>Inspect Formats</span>
               </button>
             </div>
-            <div id="status-banner" class="status-banner hidden"></div>
           </div>
         </div>
       </section>
@@ -154,42 +149,6 @@
           <button id="btn-clear-queue" class="btn-soft" type="button">Clear done</button>
         </div>
         <div class="group-card" id="queue-list"></div>
-      </section>
-
-      <!-- MUSIC VIEW -->
-      <section id="view-music" class="view">
-        <div class="view-head row-between">
-          <div>
-            <h1 class="display-title">Music</h1>
-            <p class="caption">Local audio player with live lyrics</p>
-          </div>
-          <label class="btn-soft" style="cursor:pointer;">
-            Add Audio Files
-            <input id="local-audio-input" type="file" accept="audio/*" multiple hidden />
-          </label>
-        </div>
-
-        <div class="music-grid">
-          <div class="player-card">
-            <div class="player-art">
-              <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
-              </svg>
-            </div>
-            <div class="player-title" id="player-title">No track selected</div>
-            <div class="player-artist" id="player-artist">Choose local MP3 or audio files to play</div>
-            <audio id="audio-el" controls class="audio-native"></audio>
-            <button id="btn-lyrics" class="btn-soft" type="button" style="margin-top:12px;">Fetch Live Lyrics</button>
-            <div id="lyrics-box" class="lyrics-box hidden"></div>
-          </div>
-
-          <div>
-            <div class="group-title">Library</div>
-            <div class="group-card" id="music-list">
-              <div class="empty-msg">No local tracks loaded yet</div>
-            </div>
-          </div>
-        </div>
       </section>
 
       <!-- SETTINGS VIEW -->
@@ -269,16 +228,15 @@
         <span>Queue</span>
         <em id="mob-badge" class="mob-badge hidden">0</em>
       </button>
-      <button class="tab-btn" data-tab="music" type="button">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-        <span>Music</span>
-      </button>
       <button class="tab-btn" data-tab="settings" type="button">
         <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>Settings</span>
       </button>
     </nav>
   </div>
+
+  <!-- Floating Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <!-- Modal -->
   <div id="modal-backdrop" class="modal-backdrop hidden">

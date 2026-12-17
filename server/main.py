@@ -2,8 +2,10 @@ import base64
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
+import uuid
 from pathlib import Path
 from typing import Optional
 
@@ -20,6 +22,7 @@ app.add_middleware(
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 # Optional cookies file from Render env var (base64-encoded Netscape cookies.txt)
@@ -41,19 +44,35 @@ def is_playlist_url(url: str) -> bool:
     return "/playlist" in u or ("list=" in u and "list=rd" not in u)
 
 
+def normalize_single_url(url: str) -> str:
+    m = re.search(r"[?&]list=RD([A-Za-z0-9_-]{11})", url)
+    if m:
+        return f"https://youtu.be/{m.group(1)}"
+    return url
+
+
 def safe_filename(name: str) -> str:
     return re.sub(r'[\\/:*?"<>|]+', "-", name).strip() or "pvlm-download"
 
 
+def find_ffmpeg() -> Optional[str]:
+    p = shutil.which("ffmpeg")
+    if p:
+        return p
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
 def base_ytdlp_args() -> list[str]:
-    args = [
-        "yt-dlp",
-        "--no-warnings",
-        "--js-runtimes",
-        "node",
-        "--extractor-args",
-        "youtube:player_client=android_vr,tv_embedded,ios,web",
-    ]
+    args = ["yt-dlp", "--no-warnings"]
+    if shutil.which("node"):
+        args += ["--js-runtimes", "node"]
+    ff = find_ffmpeg()
+    if ff:
+        args += ["--ffmpeg-location", ff]
     if Path(COOKIES_PATH).exists():
         args += ["--cookies", COOKIES_PATH]
     return args
@@ -72,14 +91,17 @@ def get_info(req: InfoRequest):
         raise HTTPException(status_code=400, detail="Invalid URL")
 
     want_playlist = req.playlist or is_playlist_url(url)
+    target_url = url if want_playlist else normalize_single_url(url)
     cmd = base_ytdlp_args() + ["--dump-single-json"]
     if want_playlist:
         cmd += ["--yes-playlist", "--flat-playlist"]
     else:
         cmd += ["--no-playlist"]
-    cmd.append(url)
+    cmd.append(target_url)
 
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    proc = subprocess.run(
+        cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60
+    )
     if proc.returncode != 0 or not proc.stdout.strip():
         lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
         raise HTTPException(
@@ -145,38 +167,107 @@ def get_info(req: InfoRequest):
     }
 
 
-@app.get("/api/download")
-def download_media(
-    url: str = Query(...),
-    mode: str = Query("video"),
-    quality: str = Query("best"),
-    format_id: Optional[str] = Query(None),
-):
+# Short-lived prepared download registry: token -> (tmp_dir, file_path, clean_name)
+PREPARED_FILES: dict[str, tuple[str, str, str]] = {}
+
+
+class PrepareRequest(BaseModel):
+    url: str
+    mode: str = "video"
+    quality: str = "best"
+    format_id: Optional[str] = None
+
+
+def run_download_to_temp(url: str, mode: str, quality: str, format_id: Optional[str]):
     if not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="Invalid URL")
 
+    target_url = normalize_single_url(url)
+    has_ffmpeg = find_ffmpeg() is not None
     tmp_dir = tempfile.mkdtemp(prefix="pvlm_")
     out_tpl = os.path.join(tmp_dir, "%(title).120s.%(ext)s")
 
     def build_cmd(fallback: bool = False):
         cmd = base_ytdlp_args() + ["--no-playlist", "-o", out_tpl]
         if fallback:
-            cmd += ["-f", "bestaudio/best" if mode == "audio" else "best"]
+            cmd += ["-f", "ba/b" if mode == "audio" else "bv*+ba/b"]
         elif format_id:
             cmd += ["-f", format_id]
         elif mode == "audio":
-            q_map = {"high": "0", "medium": "5", "low": "8"}
-            cmd += ["-x", "--audio-format", "mp3", "--audio-quality", q_map.get(quality, "0")]
+            if has_ffmpeg:
+                q_map = {"high": "0", "medium": "5", "low": "8"}
+                cmd += ["-x", "--audio-format", "mp3", "--audio-quality", q_map.get(quality, "0")]
+            else:
+                cmd += ["-f", "ba[ext=m4a]/ba/b"]
         else:
-            res_map = {
-                "1080": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080]/best",
-                "720": "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]/best",
-                "480": "bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480]/best",
-            }
-            fmt = res_map.get(quality, "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best")
-            cmd += ["-f", fmt, "--merge-output-format", "mp4"]
-        cmd.append(url)
+            if has_ffmpeg:
+                res_map = {
+                    "1080": "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b",
+                    "720": "bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b",
+                    "480": "bv*[height<=480][ext=mp4]+ba[ext=m4a]/bv*[height<=480]+ba/b",
+                }
+                fmt = res_map.get(quality, "bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b")
+                cmd += ["-f", fmt, "--merge-output-format", "mp4"]
+            else:
+                res_map = {
+                    "1080": "b[height<=1080][ext=mp4]/b[height<=1080]/b",
+                    "720": "b[height<=720][ext=mp4]/b[height<=720]/b",
+                    "480": "b[height<=480][ext=mp4]/b[height<=480]/b",
+                }
+                cmd += ["-f", res_map.get(quality, "b[ext=mp4]/b")]
+        cmd.append(target_url)
         return cmd
+
+    def cleanup_dir(d: str):
+        for p in Path(d).glob("*"):
+            try:
+                p.unlink()
+            except Exception:
+                pass
+        try:
+            Path(d).rmdir()
+        except Exception:
+            pass
+
+    proc = subprocess.run(
+        build_cmd(False), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
+    )
+    if proc.returncode != 0:
+        proc = subprocess.run(
+            build_cmd(False), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
+        )
+    if proc.returncode != 0:
+        proc = subprocess.run(
+            build_cmd(True), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
+        )
+
+    files = [p for p in Path(tmp_dir).glob("*") if p.is_file() and not p.name.endswith(".part")]
+    if proc.returncode != 0 or not files:
+        lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
+        cleanup_dir(tmp_dir)
+        raise HTTPException(status_code=500, detail=(lines[-1] if lines else "Download failed"))
+
+    target = files[0]
+    return tmp_dir, str(target), safe_filename(target.name)
+
+
+@app.post("/api/prepare")
+def prepare_media(req: PrepareRequest):
+    tmp_dir, file_path, clean_name = run_download_to_temp(
+        req.url, req.mode, req.quality, req.format_id
+    )
+    token = uuid.uuid4().hex
+    PREPARED_FILES[token] = (tmp_dir, file_path, clean_name)
+    size_bytes = Path(file_path).stat().st_size
+    return {"ok": True, "token": token, "filename": clean_name, "size": size_bytes}
+
+
+@app.get("/api/file/{token}")
+def serve_prepared_file(token: str):
+    entry = PREPARED_FILES.pop(token, None)
+    if not entry or not Path(entry[1]).exists():
+        raise HTTPException(status_code=404, detail="File expired or not found")
+    tmp_dir, file_path, clean_name = entry
 
     def cleanup():
         for p in Path(tmp_dir).glob("*"):
@@ -189,22 +280,37 @@ def download_media(
         except Exception:
             pass
 
-    proc = subprocess.run(build_cmd(False), capture_output=True, text=True, timeout=240)
-    if proc.returncode != 0:
-        proc = subprocess.run(build_cmd(False), capture_output=True, text=True, timeout=240)
-    if proc.returncode != 0:
-        proc = subprocess.run(build_cmd(True), capture_output=True, text=True, timeout=240)
-
-    files = [p for p in Path(tmp_dir).glob("*") if p.is_file() and not p.name.endswith(".part")]
-    if proc.returncode != 0 or not files:
-        lines = [l for l in (proc.stderr or "").splitlines() if l.strip()]
-        cleanup()
-        raise HTTPException(status_code=500, detail=(lines[-1] if lines else "Download failed"))
-
-    target = files[0]
     return FileResponse(
-        path=str(target),
-        filename=safe_filename(target.name),
+        path=file_path,
+        filename=clean_name,
+        media_type="application/octet-stream",
+        background=BackgroundTask(cleanup),
+    )
+
+
+@app.get("/api/download")
+def download_media(
+    url: str = Query(...),
+    mode: str = Query("video"),
+    quality: str = Query("best"),
+    format_id: Optional[str] = Query(None),
+):
+    tmp_dir, file_path, clean_name = run_download_to_temp(url, mode, quality, format_id)
+
+    def cleanup():
+        for p in Path(tmp_dir).glob("*"):
+            try:
+                p.unlink()
+            except Exception:
+                pass
+        try:
+            Path(tmp_dir).rmdir()
+        except Exception:
+            pass
+
+    return FileResponse(
+        path=file_path,
+        filename=clean_name,
         media_type="application/octet-stream",
         background=BackgroundTask(cleanup),
     )

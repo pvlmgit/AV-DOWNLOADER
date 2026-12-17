@@ -1,6 +1,7 @@
 const SUPABASE_URL = "https://mwbzlmlgwxdrjbfjfguq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_s70OdQer2bKBHq4CbOCNHQ_pv7SfbcF";
-const DEFAULT_API_BASE = "https://av-downloader.onrender.com";
+const IS_LOCAL = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+const DEFAULT_API_BASE = IS_LOCAL ? `http://${location.hostname}:8000` : "https://av-downloader.onrender.com";
 
 const ACCENTS = [
   { name: "One UI Blue", dark: "#42A5F5", light: "#1976D2", darkSoft: "#1A2C3D", lightSoft: "#E3F0FD" },
@@ -20,11 +21,10 @@ const state = {
   quality: "best",
   playlist: false,
   playlistTouched: false,
-  apiBase: localStorage.getItem("pvlm_api_base") || DEFAULT_API_BASE,
+  apiBase: IS_LOCAL ? DEFAULT_API_BASE : (localStorage.getItem("pvlm_api_base") || DEFAULT_API_BASE),
   theme: localStorage.getItem("pvlm_theme") || "dark",
   accentIdx: Number(localStorage.getItem("pvlm_accent") || 0),
   queue: [],
-  tracks: [],
 };
 
 const $ = (id) => document.getElementById(id);
@@ -38,8 +38,10 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-function setStatus(msg, isError = false) {
-  const el = $("status-banner");
+let toastTimer = null;
+function setStatus(msg, isError = false, persist = false) {
+  const el = $("toast");
+  clearTimeout(toastTimer);
   if (!msg) {
     el.classList.add("hidden");
     return;
@@ -47,6 +49,9 @@ function setStatus(msg, isError = false) {
   el.textContent = msg;
   el.classList.toggle("error", isError);
   el.classList.remove("hidden");
+  if (!persist) {
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
+  }
 }
 
 function applyTheme() {
@@ -129,32 +134,48 @@ function getApiBase() {
   return (state.apiBase || DEFAULT_API_BASE).replace(/\/+$/, "");
 }
 
-function triggerDownload(url, title, mode = state.mode, quality = state.quality, formatId = "") {
+async function triggerDownload(url, title, mode = state.mode, quality = state.quality, formatId = "") {
   const base = getApiBase();
-  const item = { id: Date.now() + Math.random(), title: title || url, mode, status: "Downloading" };
+  const item = { id: Date.now() + Math.random(), title: title || url, mode, status: "Preparing" };
   state.queue.unshift(item);
   renderQueue();
+  setStatus(`Preparing ${mode.toUpperCase()}... please wait.`, false, true);
+  $("btn-download").disabled = true;
 
-  const qs = new URLSearchParams({ url, mode, quality });
-  if (formatId) qs.set("format_id", formatId);
-  const a = document.createElement("a");
-  a.href = `${base}/api/download?${qs.toString()}`;
-  a.target = "_blank";
-  a.rel = "noopener";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  try {
+    const res = await fetch(`${base}/api/prepare`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, mode, quality, format_id: formatId || null }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.token) {
+      throw new Error(data.detail || `Server error (${res.status})`);
+    }
+    const a = document.createElement("a");
+    a.href = `${base}/api/file/${data.token}`;
+    a.download = data.filename || "";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
 
-  setStatus(`Download started (${mode.toUpperCase()}). Check your browser downloads.`);
-  setTimeout(() => {
-    item.status = "Sent to browser";
+    const mb = data.size ? ` (${(data.size / 1048576).toFixed(1)} MB)` : "";
+    item.title = data.filename || item.title;
+    item.status = "Completed";
     renderQueue();
-  }, 2500);
+    setStatus(`Saved: ${item.title}${mb}`);
+  } catch (err) {
+    item.status = `Failed: ${err.message}`;
+    renderQueue();
+    setStatus(`Download failed: ${err.message}`, true);
+  } finally {
+    $("btn-download").disabled = false;
+  }
 }
 
 async function scanInfo(url, forcePlaylist) {
   const base = getApiBase();
-  setStatus(forcePlaylist ? "Scanning playlist..." : "Inspecting available formats...");
+  setStatus(forcePlaylist ? "Scanning playlist..." : "Inspecting available formats...", false, true);
   $("btn-download").disabled = true;
   $("btn-formats").disabled = true;
   try {
@@ -418,49 +439,7 @@ $("btn-save-api").onclick = () => {
 
 $("btn-open-donate").onclick = openDonateModal;
 $("btn-open-feedback").onclick = openFeedbackModal;
+$("toast").onclick = () => setStatus("");
 $("modal-backdrop").onclick = (e) => {
   if (e.target === $("modal-backdrop")) closeModal();
-};
-
-$("local-audio-input").onchange = (e) => {
-  const files = [...(e.target.files || [])];
-  if (!files.length) return;
-  state.tracks = files.map((f) => ({ name: f.name.replace(/\.[^.]+$/, ""), url: URL.createObjectURL(f) }));
-  const playIdx = (i) => {
-    const t = state.tracks[i];
-    if (!t) return;
-    $("player-title").textContent = t.name;
-    $("player-artist").textContent = "Local Audio";
-    $("audio-el").src = t.url;
-    $("audio-el").play().catch(() => {});
-    $("lyrics-box").classList.add("hidden");
-  };
-  $("music-list").innerHTML = state.tracks
-    .map(
-      (t, i) => `
-      <button class="oneui-row ${i === state.tracks.length - 1 ? "last" : ""}" data-ti="${i}" type="button">
-        <svg class="ic row-ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-        <div class="row-copy"><div class="row-title">${escapeHtml(t.name)}</div></div>
-        <span class="chev">›</span>
-      </button>`
-    )
-    .join("");
-  document.querySelectorAll("[data-ti]").forEach((b) => (b.onclick = () => playIdx(Number(b.dataset.ti))));
-  playIdx(0);
-};
-
-$("btn-lyrics").onclick = async () => {
-  const title = $("player-title").textContent;
-  if (!title || title === "No track selected") return;
-  const box = $("lyrics-box");
-  box.classList.remove("hidden");
-  box.textContent = "Fetching lyrics...";
-  try {
-    const q = encodeURIComponent(title.replace(/\([^)]*\)|\[[^\]]*\]/g, "").trim());
-    const arr = await fetch(`https://lrclib.net/api/search?q=${q}`).then((r) => r.json());
-    const hit = arr.find((x) => x.plainLyrics || x.syncedLyrics);
-    box.textContent = hit ? (hit.plainLyrics || hit.syncedLyrics.replace(/\[[^\]]+\]/g, "")) : "No lyrics found.";
-  } catch {
-    box.textContent = "Could not fetch lyrics.";
-  }
 };
