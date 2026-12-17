@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +89,8 @@ fun PvlmPlaylistPage(
     val safePage = page.coerceIn(0, totalPages - 1)
     val startIdx = safePage * pageSize
     val pageEntries = entries.drop(startIdx).take(pageSize)
+    val listState = rememberLazyListState()
+    LaunchedEffect(safePage) { listState.scrollToItem(0) }
 
     fun formatDuration(seconds: Double?): String? {
         val s = seconds?.toInt()?.takeIf { it > 0 } ?: return null
@@ -161,6 +165,7 @@ fun PvlmPlaylistPage(
         // 100% Lazy + Paginated One UI 9.5 List with Floating Pagination FAB
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().iosRubberBand(),
             contentPadding = PaddingValues(start = hPad, end = hPad, top = 12.dp, bottom = 76.dp),
         ) {

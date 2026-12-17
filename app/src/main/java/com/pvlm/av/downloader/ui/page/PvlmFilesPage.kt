@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AudioFile
@@ -169,9 +170,12 @@ fun PvlmFilesPage() {
     val totalPages = ((filtered.size + pageSize - 1) / pageSize).coerceAtLeast(1)
     val safePage = page.coerceIn(0, totalPages - 1)
     val pageItems = remember(filtered, safePage) { filtered.drop(safePage * pageSize).take(pageSize) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(safePage, filterTab) { listState.scrollToItem(0) }
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     LazyColumn(
+        state = listState,
         modifier =
             Modifier.fillMaxSize()
                 .statusBarsPadding()

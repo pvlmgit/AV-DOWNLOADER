@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,6 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -100,9 +102,12 @@ fun PvlmQueuePage(
     val totalPages = ((allTasks.size + QUEUE_PAGE_SIZE - 1) / QUEUE_PAGE_SIZE).coerceAtLeast(1)
     val safePage = page.coerceIn(0, totalPages - 1)
     val pageItems = allTasks.drop(safePage * QUEUE_PAGE_SIZE).take(QUEUE_PAGE_SIZE)
+    val listState = rememberLazyListState()
+    LaunchedEffect(safePage) { listState.scrollToItem(0) }
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     LazyColumn(
+        state = listState,
         modifier =
             Modifier.fillMaxSize()
                 .statusBarsPadding()

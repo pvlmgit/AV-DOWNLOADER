@@ -116,6 +116,7 @@ function switchTab(tab) {
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   $(`view-${tab}`).classList.add("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function haptic(ms = 10) {
@@ -508,6 +509,12 @@ function openFeedbackModal() {
 applyTheme();
 renderQuality();
 renderQueue();
+
+const initialUrlParam = new URLSearchParams(location.search).get("url");
+if (initialUrlParam) {
+  $("url-input").value = initialUrlParam;
+  syncPlaylistUi();
+}
 
 $("accent-dots").innerHTML = ACCENTS.map(
   (a, i) => `<button class="accent-dot ${i === state.accentIdx ? "selected" : ""}" data-a="${i}" style="background:${a.dark}" title="${a.name}" type="button"></button>`
