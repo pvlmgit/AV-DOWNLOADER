@@ -374,24 +374,15 @@ fun OneUIFloatingTabBar(
             modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 40.dp, vertical = 14.dp)
-                .height(64.dp)
+                .padding(horizontal = 52.dp, vertical = 14.dp)
+                .height(62.dp)
                 .shadow(8.dp, RoundedCornerShape(999.dp), clip = false)
                 .clip(RoundedCornerShape(999.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+                .border(1.dp, extras.glassBorder, RoundedCornerShape(999.dp))
     ) {
-        // Frosted glass blur backdrop
-        Box(
-            modifier =
-                Modifier.matchParentSize()
-                    .background(extras.glassBackground.copy(alpha = 0.62f))
-                    .blur(24.dp)
-        )
-        // Crisp foreground border + tabs
         Row(
-            modifier =
-                Modifier.matchParentSize()
-                    .border(1.2.dp, extras.glassBorder, RoundedCornerShape(999.dp))
-                    .padding(horizontal = 6.dp),
+            modifier = Modifier.matchParentSize().padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {

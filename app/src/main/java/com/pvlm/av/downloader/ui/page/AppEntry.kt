@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Queue
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Queue
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
@@ -41,9 +43,12 @@ import com.pvlm.av.downloader.util.RemoteConfigManager
 import com.pvlm.av.downloader.util.RemoteUpdateDialog
 import org.koin.compose.koinInject
 
+private const val ROUTE_YOUTUBE = "pvlm_youtube"
+
 private val OneUiTabs =
     listOf(
-        OneUITabItem(Route.HOME, "Downloads", Icons.Outlined.Download, Icons.Filled.Download),
+        OneUITabItem(Route.HOME, "Home", Icons.Outlined.Download, Icons.Filled.Download),
+        OneUITabItem(ROUTE_YOUTUBE, "YouTube", Icons.Outlined.PlayCircle, Icons.Filled.PlayCircle),
         OneUITabItem(Route.TASK_LIST, "Queue", Icons.Outlined.Queue, Icons.Filled.Queue),
         OneUITabItem(Route.DOWNLOADS, "Files", Icons.Outlined.Folder, Icons.Filled.Folder),
         OneUITabItem(Route.SETTINGS_PAGE, "Settings", Icons.Outlined.Settings, Icons.Filled.Settings),
@@ -103,6 +108,9 @@ fun AppEntry(
                         onSeeAllFiles = { navigateToTab(Route.DOWNLOADS) },
                         downloader = downloader,
                     )
+                }
+                animatedComposable(ROUTE_YOUTUBE) {
+                    PvlmYouTubePage(dialogViewModel = dialogViewModel)
                 }
                 animatedComposable(Route.TASK_LIST) { PvlmQueuePage(downloader = downloader) }
                 animatedComposable(Route.DOWNLOADS) { PvlmFilesPage() }
