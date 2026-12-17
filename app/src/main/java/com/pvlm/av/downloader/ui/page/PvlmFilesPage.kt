@@ -35,6 +35,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,7 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pvlm.av.downloader.ui.component.OneUIEasing
+import com.pvlm.av.downloader.database.objects.DownloadedVideoInfo
 import com.pvlm.av.downloader.ui.component.AdBanner
+import com.pvlm.av.downloader.ui.component.OneUIConfirmDialog
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
 import com.pvlm.av.downloader.ui.component.OneUIPaginationBar
@@ -75,6 +79,7 @@ fun PvlmFilesPage() {
     val history by DatabaseUtil.getDownloadHistoryFlow().collectAsStateWithLifecycle(emptyList())
     var filterTab by rememberSaveable { mutableIntStateOf(0) }
     var page by rememberSaveable { mutableIntStateOf(0) }
+    var confirmDeleteInfo by remember { mutableStateOf<DownloadedVideoInfo?>(null) }
     val hPad = LocalPvlmLayoutPadding.current
 
     val filtered =
@@ -251,17 +256,7 @@ fun PvlmFilesPage() {
                                         modifier = Modifier.size(19.dp),
                                     )
                                 }
-                                IconButton(
-                                    onClick = {
-                                        scope.launch(Dispatchers.IO) {
-                                            DatabaseUtil.deleteInfoList(
-                                                listOf(info),
-                                                deleteFile = true,
-                                            )
-                                        }
-                                        context.makeToast("Deleted")
-                                    }
-                                ) {
+                                IconButton(onClick = { confirmDeleteInfo = info }) {
                                     Icon(
                                         Icons.Outlined.DeleteOutline,
                                         contentDescription = "Delete",
@@ -286,5 +281,20 @@ fun PvlmFilesPage() {
                 AdBanner(applyNavBarsPadding = false)
             }
         }
+    }
+
+    confirmDeleteInfo?.let { info ->
+        OneUIConfirmDialog(
+            title = "Delete file?",
+            message = "Permanently delete \"${info.videoTitle.ifBlank { File(info.videoPath).name }}\" from your device?",
+            confirmLabel = "Delete",
+            onConfirm = {
+                scope.launch(Dispatchers.IO) {
+                    DatabaseUtil.deleteInfoList(listOf(info), deleteFile = true)
+                }
+                context.makeToast("Deleted")
+            },
+            onDismiss = { confirmDeleteInfo = null },
+        )
     }
 }

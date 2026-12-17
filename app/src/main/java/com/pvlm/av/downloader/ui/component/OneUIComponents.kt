@@ -35,9 +35,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -125,6 +130,67 @@ fun Modifier.iosRubberBand(maxOffsetPx: Float = 180f): Modifier = composed {
         }
     }
     this.nestedScroll(connection).graphicsLayer { translationY = animatedOffset }
+}
+
+@Composable
+fun OneUIConfirmDialog(
+    title: String,
+    message: String,
+    confirmLabel: String = "Confirm",
+    isDestructive: Boolean = true,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = message,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                        Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Button(
+                        onClick = {
+                            onConfirm()
+                            onDismiss()
+                        },
+                        shape = CircleShape,
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor =
+                                    if (isDestructive) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.primary,
+                                contentColor = Color.White,
+                            ),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(confirmLabel, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -308,23 +374,23 @@ fun OneUIFloatingTabBar(
             modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 28.dp, vertical = 14.dp)
+                .padding(horizontal = 40.dp, vertical = 14.dp)
                 .height(64.dp)
-                .shadow(6.dp, RoundedCornerShape(999.dp), clip = false)
+                .shadow(8.dp, RoundedCornerShape(999.dp), clip = false)
                 .clip(RoundedCornerShape(999.dp))
     ) {
         // Frosted glass blur backdrop
         Box(
             modifier =
                 Modifier.matchParentSize()
-                    .background(extras.glassBackground)
-                    .blur(18.dp)
+                    .background(extras.glassBackground.copy(alpha = 0.62f))
+                    .blur(24.dp)
         )
         // Crisp foreground border + tabs
         Row(
             modifier =
                 Modifier.matchParentSize()
-                    .border(1.dp, extras.glassBorder, RoundedCornerShape(999.dp))
+                    .border(1.2.dp, extras.glassBorder, RoundedCornerShape(999.dp))
                     .padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,

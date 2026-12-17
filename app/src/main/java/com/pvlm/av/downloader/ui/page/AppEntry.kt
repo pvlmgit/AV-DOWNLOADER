@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -58,6 +59,7 @@ fun AppEntry(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Route.HOME
+    val selectionState by dialogViewModel.selectionStateFlow.collectAsStateWithLifecycle()
 
     // Fetch Supabase remote config on launch & whenever app returns to foreground
     DisposableEffect(lifecycleOwner) {
@@ -107,8 +109,11 @@ fun AppEntry(
                 animatedComposable(Route.SETTINGS_PAGE) { PvlmSettingsPage() }
             }
 
-            // Truly floating blurred Samsung-style bottom nav (no floating AdBanner)
-            if (currentRoute in OneUiTabs.map { it.route }) {
+            // Hide floating bottom nav while Playlist / Format overlay is open; restore on back
+            if (
+                currentRoute in OneUiTabs.map { it.route } &&
+                    selectionState is DownloadDialogViewModel.SelectionState.Idle
+            ) {
                 OneUIFloatingTabBar(
                     items = OneUiTabs,
                     currentRoute = currentRoute,

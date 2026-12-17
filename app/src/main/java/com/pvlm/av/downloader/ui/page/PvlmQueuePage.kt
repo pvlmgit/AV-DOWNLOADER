@@ -34,6 +34,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,7 +47,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pvlm.av.downloader.download.DownloaderV2
+import com.pvlm.av.downloader.download.Task
 import com.pvlm.av.downloader.download.Task.DownloadState
+import com.pvlm.av.downloader.ui.component.OneUIConfirmDialog
 import com.pvlm.av.downloader.ui.component.OneUIGroupCard
 import com.pvlm.av.downloader.ui.component.OneUIGroupTitle
 import com.pvlm.av.downloader.ui.component.OneUIPaginationBar
@@ -67,6 +71,9 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
     val allTasks = downloader.getTaskStateMap().entries.toList().sortedByDescending { it.key.timeCreated }
 
     var page by rememberSaveable { mutableIntStateOf(0) }
+    var confirmCancelTask by remember { mutableStateOf<Task?>(null) }
+    var confirmRemoveTask by remember { mutableStateOf<Task?>(null) }
+    var confirmClearDone by remember { mutableStateOf(false) }
     val totalPages = ((allTasks.size + QUEUE_PAGE_SIZE - 1) / QUEUE_PAGE_SIZE).coerceAtLeast(1)
     val safePage = page.coerceIn(0, totalPages - 1)
     val pageItems = allTasks.drop(safePage * QUEUE_PAGE_SIZE).take(QUEUE_PAGE_SIZE)
@@ -111,7 +118,7 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                         color = extras.accentSoft,
                         modifier =
                             Modifier.clip(RoundedCornerShape(999.dp)).clickable {
-                                removable.forEach { (t, _) -> downloader.remove(t) }
+                                confirmClearDone = true
                             },
                     ) {
                         Text(
@@ -208,7 +215,7 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                         when (ds) {
                             is DownloadState.Running,
                             is DownloadState.FetchingInfo -> {
-                                IconButton(onClick = { downloader.cancel(task) }) {
+                                IconButton(onClick = { confirmCancelTask = task }) {
                                     Icon(Icons.Outlined.Close, contentDescription = "Cancel")
                                 }
                             }
@@ -228,7 +235,7 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                                         )
                                     }
                                 }
-                                IconButton(onClick = { downloader.remove(task) }) {
+                                IconButton(onClick = { confirmRemoveTask = task }) {
                                     Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove")
                                 }
                             }
@@ -241,12 +248,12 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
                                 }
-                                IconButton(onClick = { downloader.remove(task) }) {
+                                IconButton(onClick = { confirmRemoveTask = task }) {
                                     Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove")
                                 }
                             }
                             else -> {
-                                IconButton(onClick = { downloader.remove(task) }) {
+                                IconButton(onClick = { confirmRemoveTask = task }) {
                                     Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove")
                                 }
                             }
@@ -279,5 +286,43 @@ fun PvlmQueuePage(downloader: DownloaderV2 = koinInject()) {
                 )
             }
         }
+    }
+
+    confirmCancelTask?.let { task ->
+        OneUIConfirmDialog(
+            title = "Cancel download?",
+            message = "Stop this active download task now?",
+            confirmLabel = "Stop",
+            onConfirm = { downloader.cancel(task) },
+            onDismiss = { confirmCancelTask = null },
+        )
+    }
+
+    confirmRemoveTask?.let { task ->
+        OneUIConfirmDialog(
+            title = "Remove from queue?",
+            message = "Remove this task from your queue list?",
+            confirmLabel = "Remove",
+            onConfirm = { downloader.remove(task) },
+            onDismiss = { confirmRemoveTask = null },
+        )
+    }
+
+    if (confirmClearDone) {
+        OneUIConfirmDialog(
+            title = "Clear finished tasks?",
+            message = "Remove all completed, canceled, and failed items from the queue?",
+            confirmLabel = "Clear",
+            onConfirm = {
+                allTasks
+                    .filter { (_, st) ->
+                        st.downloadState is DownloadState.Completed ||
+                            st.downloadState is DownloadState.Error ||
+                            st.downloadState is DownloadState.Canceled
+                    }
+                    .forEach { (t, _) -> downloader.remove(t) }
+            },
+            onDismiss = { confirmClearDone = false },
+        )
     }
 }
