@@ -1,20 +1,24 @@
 # PVLM AV DOWNLOADER
 
-Clean, fast, Samsung One UI 9.5-inspired Video & Audio Downloader for Android — by **Prince Vic Lacson Mayordo**.
+A clean, fast video and audio downloader for Android — by **Prince Vic Lacson Mayordo**.
 
 ---
 
 ## Features
 
-- **Video & Audio Downloads** — Save MP4 videos (Best, 1080p, 720p, 480p), extract MP3 audio (High, Medium, Low), or pick any stream manually in **Formats**.
-- **Playlist Scanner** — Auto-detects playlists with lazy pagination and multi-select checkboxes.
-- **Smart Auto-Recovery** — Automatically retries failed downloads, falls back to a compatible format if needed, lets you pick another format on error, and logs recovery details.
-- **Ad-Free YouTube Browser** — Built-in ad-blocked YouTube with Dark/Light theme auto-sync, 1-tap **Quick Download**, **Save** bottom sheet (with optional custom title), and smart music pause only when a video plays.
-- **Built-in Music Player & Live Lyrics** — Play downloaded audio in-app or from your file manager with swipe-down minimize, Spotify-style synced lyrics, and colored **Samsung Now Bar** / lock-screen controls.
-- **Live Download Notifications** — Colored real-time progress notifications with cancel controls.
-- **File & Queue Manager** — Paginated Files & Queue tabs with live badge counts, instant open/share/delete, and error inspector.
-- **One UI 9.5 Personalization** — True black AMOLED dark mode, light mode, 6 accent colors, font & layout sizing, floating pill navigation, and iOS-style rubber-band scroll.
-- **In-App Updates & Feedback** — Remote update checker and direct in-app rating & feedback.
+- **Video & Audio Downloads** — Download videos in MP4 or extract audio in MP3.
+- **Quality & Format Selection** — Choose your preferred resolution, audio quality, or specific media format.
+- **Playlist Support** — Detect playlists and select individual tracks or download all at once.
+- **Automatic Retry & Recovery** — Automatically retries failed downloads and falls back to a compatible format when needed.
+- **Built-in Ad-Free Browser** — Browse and play YouTube without ads, then download directly from the page.
+- **Download Queue & Progress Tracking** — Monitor active, queued, and completed downloads in one place.
+- **File Management** — Browse, filter, open, share, and delete downloaded videos and audio.
+- **Built-in Music Player** — Play downloaded and local music directly inside the app.
+- **Background Playback & Media Controls** — Continue listening in the background with lock-screen and notification controls.
+- **Download Notifications** — Track live download progress and completion from the notification shade.
+- **One UI 9.5-Inspired Interface** — Clean, modern layout designed for comfortable one-handed use.
+- **Dark & Light Themes** — Switch between dark mode, light mode, or follow your system theme.
+- **In-App Updates** — Check for and install new releases directly within the app.
 
 ---
 
@@ -24,10 +28,9 @@ Licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENS
 
 - Based on [Seal](https://github.com/JunkFood02/Seal) (GPL-3.0)
 - Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [youtubedl-android](https://github.com/yausername/youtubedl-android)
-- Synced lyrics powered by [LRCLIB](https://lrclib.net)
 
 ---
 
 ## Support
 
-If you find **PVLM AV DOWNLOADER** helpful, star this repo or scan a QR code inside **Settings → Buy Me a Coffee** (GCash · PayPal · RCBC).
+If you find **PVLM AV DOWNLOADER** helpful, star this repository or scan a QR code inside **Settings → Buy Me a Coffee** (GCash · PayPal · RCBC).
