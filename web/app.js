@@ -685,7 +685,7 @@ window.addEventListener("message", (e) => {
   }
 });
 
-const SITE_PAUSED = false;
+const SITE_PAUSED = true;
 if (SITE_PAUSED) {
   modalLocked = true;
   $("modal-backdrop").style.backdropFilter = "blur(12px)";
