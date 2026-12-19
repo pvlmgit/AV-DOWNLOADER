@@ -26,8 +26,7 @@ const state = {
   apiBase:
     IS_LOCAL
       ? DEFAULT_API_BASE
-      : (localStorage.getItem("pvlm_api_base") || "").replace("https://avdl-api.pvlm.site", "") ||
-        DEFAULT_API_BASE,
+      : DEFAULT_API_BASE,
   theme: localStorage.getItem("pvlm_theme") || "dark",
   accentIdx: Number(localStorage.getItem("pvlm_accent") || 0),
   fontSize: localStorage.getItem("pvlm_font") || "default",
