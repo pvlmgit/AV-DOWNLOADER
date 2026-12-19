@@ -1,5 +1,5 @@
 (() => {
-  const API_BASE = "https://av-downloader.onrender.com";
+  const API_BASE = "https://avdl-api.pvlm.site";
   const WEB_APP = "https://avdl.pvlm.site";
 
   let mode = "video"; // "video" | "audio"

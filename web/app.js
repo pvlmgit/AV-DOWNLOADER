@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://mwbzlmlgwxdrjbfjfguq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_s70OdQer2bKBHq4CbOCNHQ_pv7SfbcF";
 const IS_LOCAL = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const DEFAULT_API_BASE = IS_LOCAL ? `http://${location.hostname}:8095` : "https://av-downloader.onrender.com";
+const DEFAULT_API_BASE = IS_LOCAL ? `http://${location.hostname}:8095` : "https://avdl-api.pvlm.site";
 
 const ACCENTS = [
   { name: "Rose Pink", dark: "#F43F5E", light: "#E11D48", darkSoft: "#3A1822", lightSoft: "#FFE4E6" },

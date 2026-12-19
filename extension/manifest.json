@@ -5,7 +5,7 @@
   "description": "Floating 1-click MP4 & MP3 download button on YouTube by Prince Vic Lacson Mayordo.",
   "permissions": ["storage"],
   "host_permissions": [
-    "https://av-downloader.onrender.com/*",
+    "https://avdl-api.pvlm.site/*",
     "https://*.youtube.com/*"
   ],
   "icons": {
